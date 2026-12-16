@@ -6,7 +6,7 @@ CompanionPets gives players a companion that lives beyond a single entity. Each
 pet hatches from an egg with its own name, sex, personality, and favourite toy,
 and keeps its needs, bond, and learned tricks between summons. Vanilla wolves,
 cats, and foxes need no model plugin; ModelEngine, MythicMobs, MMOItems, and
-ItemsAdder are optional. TLibs 2.6.0 and a ready character identity provider
+ItemsAdder are optional. TLibs 2.9.0 and a ready character identity provider
 (supplied by RPCharacters) are required for pet ownership actions. Pets and Pet
 Houses belong to their character; account-wide capacity limits remain shared.
 
@@ -28,6 +28,8 @@ Houses belong to their character; account-wide capacity limits remain shared.
   and animations. Resting pets look around with bounded head movement.
 - **Staff tools** — browse, locate, and create pets for a living character, give eggs,
   and audit every staff intervention.
+- **Editable wording** — every text the plugin shows is in `messages.yml`, with its
+  type, channel, and sound, and reloads with the configuration.
 - **Pet recovery** — keep pets and their learning across restarts, including pets
   left outside their Pet House.
 

@@ -38,6 +38,7 @@ import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import net.tfminecraft.companionpets.gui.MenuHolder;
 import net.tfminecraft.companionpets.gui.PetMenus;
+import net.tfminecraft.companionpets.testutil.PlainChat;
 import net.tfminecraft.companionpets.session.RenamePrompt;
 import org.bukkit.event.entity.*;
 import org.bukkit.event.player.*;
@@ -293,7 +294,7 @@ class PetActionsCoverageTest {
     private String messages() {
         StringBuilder text = new StringBuilder();
         String line;
-        while ((line = owner.nextMessage()) != null) text.append(line).append('\n');
+        while ((line = PlainChat.next(owner)) != null) text.append(line).append('\n');
         return text.toString();
     }
     private String bars() {
@@ -447,7 +448,7 @@ class PetActionsCoverageTest {
         actions.clickMenu(owner, holder(), PetMenus.careSlot(PetMenus.BRING_OUT_SLOT, false), null, false, false, false);
         assertTrue(stored.stored()); assertNull(stored.entityId());
         assertEquals(1, runtime.store().countOut(owner.getUniqueId()));
-        assertTrue(bars().contains("as many pets out"));
+        assertTrue(messages().contains("as many pets out"));
     }
 
     @Test void testPetRejectsTheTotalWithRoomOutsideAndLeavesExistingPetsUntouched() {
@@ -458,7 +459,7 @@ class PetActionsCoverageTest {
         assertEquals(2, runtime.store().countPets(owner.getUniqueId()));
         assertEquals(1, runtime.store().countOut(owner.getUniqueId()));
         assertEquals(entities, world.getEntities().size());
-        assertTrue(owner.nextMessage().contains("as many pets as you can care for"));
+        assertTrue(PlainChat.next(owner).contains("as many pets as you can care for"));
         assertTrue(stored.stored()); assertSame(body, runtime.entity(pet));
     }
 
@@ -470,7 +471,7 @@ class PetActionsCoverageTest {
         care(PetMenus.careSlot(PetMenus.BRING_OUT_SLOT, false));
         assertTrue(pet.stored()); assertNull(pet.entityId());
         assertSame(pet, runtime.store().get(pet.id())); assertEquals(80, pet.need(Need.HUNGER));
-        assertTrue(bars().contains("no room"));
+        assertTrue(messages().contains("no room"));
         assertTrue(world.getEntities().stream().noneMatch(Wolf.class::isInstance));
     }
 
@@ -480,7 +481,7 @@ class PetActionsCoverageTest {
         care(PetMenus.careSlot(PetMenus.BRING_OUT_SLOT, false));
         assertTrue(pet.stored());
         assertEquals(80, pet.need(Need.HUNGER));
-        assertTrue(bars().contains("not configured"));
+        assertTrue(messages().contains("not configured"));
     }
 
     @Test void restoreBodyReusesTheCurrentOrLoadedTaggedBodyBeforeSpawning() {

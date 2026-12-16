@@ -10,7 +10,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.ItemStack;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.tfminecraft.companionpets.text.Texts;
 import net.tfminecraft.companionpets.pet.*;
 import net.tfminecraft.companionpets.runtime.PetRuntime;
 import net.tfminecraft.companionpets.gui.MenuNavigation;
@@ -25,13 +25,13 @@ public final class StaffMenus implements Listener {
         if (!allowed(player, "list")) return;
         var pets = commands.owned(owner);
         int page = page(requestedPage, pets.size());
-        var holder = create(player, StaffMenuHolder.Kind.LIST, owner, page, "Pets: " + commands.ownerName(owner));
+        var holder = create(player, StaffMenuHolder.Kind.LIST, owner, page, Texts.menuTitle("staff.menu.list", "owner", commands.ownerName(owner)));
         int slot = 0;
         for (Pet pet : pets.subList(page * 45, Math.min(pets.size(), (page + 1) * 45))) {
             var type = runtime.config().type(pet.typeId());
             var icon = type == null ? new ItemStack(Material.BONE) : type.eggIcon();
-            button(holder, slot++, named(icon, pet.name(), "Owner: " + commands.ownerName(owner), "Type: " + pet.typeId(),
-                    pet.stored() ? "In Pet House" : "Outside", "Click to view this pet"), () -> refresh(player, pet.id()));
+            button(holder, slot++, named(icon, Texts.lines("staff.menu.pet", "pet", pet.name(), "owner", commands.ownerName(owner),
+                    "type", pet.typeId(), "place", Texts.word(pet.stored() ? "staff.menu.in-house" : "staff.menu.outside"))), () -> refresh(player, pet.id()));
         }
         navigation(player, holder, pets.size(), () -> list(player, owner, page - 1), () -> list(player, owner, page + 1));
         player.openInventory(holder.getInventory());
@@ -39,7 +39,7 @@ public final class StaffMenus implements Listener {
 
     public void inspect(Player player, Pet pet) {
         if (!allowed(player, "list")) return;
-        var holder = create(player, StaffMenuHolder.Kind.INSPECT, pet.id(), 0, pet.name(), 45);
+        var holder = create(player, StaffMenuHolder.Kind.INSPECT, pet.id(), 0, Texts.menuTitle("menu.care.title", "pet", pet.name()), 45);
         new net.tfminecraft.companionpets.gui.PetMenus(runtime).fillInformation(holder.getInventory(), pet);
         holder.button(net.tfminecraft.companionpets.gui.PetMenus.BACK_SLOT, () -> list(player, pet.ownerCharacterId(), 0));
         holder.button(net.tfminecraft.companionpets.gui.PetMenus.TRICKS_SLOT, () -> tricks(player, pet.id(), 0));
@@ -52,7 +52,7 @@ public final class StaffMenus implements Listener {
         if (pet == null) { player.closeInventory(); return; }
         int count = (int) runtime.config().tricks().stream().filter(t -> net.tfminecraft.companionpets.training.TrickAvailability.allows(runtime, pet, t)).count();
         int selectedPage = Math.max(0, Math.min(requestedPage, Math.max(0, (count - 1) / net.tfminecraft.companionpets.gui.PetMenus.TRICKS_PER_PAGE)));
-        var holder = create(player, StaffMenuHolder.Kind.TRICKS, petId, selectedPage, pet.name() + "'s tricks", 27);
+        var holder = create(player, StaffMenuHolder.Kind.TRICKS, petId, selectedPage, Texts.menuTitle("menu.tricks.title", "pet", pet.name()), 27);
         var renderer = new net.tfminecraft.companionpets.gui.PetMenus(runtime);
         int page = renderer.fillLearnedInformation(holder.getInventory(), pet, selectedPage);
         holder.button(net.tfminecraft.companionpets.gui.PetMenus.TRICKS_BACK_SLOT, () -> refresh(player, petId));
@@ -70,15 +70,15 @@ public final class StaffMenus implements Listener {
     }
     private boolean allowed(Player player, String action) {
         if (player.hasPermission(StaffCommands.permission(action))) return true;
-        player.closeInventory(); player.sendMessage("You do not have permission: " + StaffCommands.permission(action)); return false;
+        player.closeInventory(); Texts.staff(player, "staff.no-permission-menu", "permission", StaffCommands.permission(action)); return false;
     }
     private static int page(int requested, int size) { return Math.max(0, Math.min(requested, Math.max(0, (size - 1) / 45))); }
-    private static StaffMenuHolder create(Player player, StaffMenuHolder.Kind kind, UUID subject, int page, String title) {
+    private static StaffMenuHolder create(Player player, StaffMenuHolder.Kind kind, UUID subject, int page, Component title) {
         return create(player, kind, subject, page, title, 54);
     }
-    private static StaffMenuHolder create(Player player, StaffMenuHolder.Kind kind, UUID subject, int page, String title, int size) {
+    private static StaffMenuHolder create(Player player, StaffMenuHolder.Kind kind, UUID subject, int page, Component title, int size) {
         var holder = new StaffMenuHolder(player.getUniqueId(), kind, subject, page);
-        holder.inventory(Bukkit.createInventory(holder, size, Component.text(title, NamedTextColor.GOLD)));
+        holder.inventory(Bukkit.createInventory(holder, size, title));
         net.tfminecraft.companionpets.gui.MenuBackground.fill(holder.getInventory());
         return holder;
     }
@@ -94,10 +94,9 @@ public final class StaffMenus implements Listener {
             if (MenuNavigation.turn(player, holder.page(), pages, true)) previous.run();
         });
     }
-    private static ItemStack named(ItemStack source, String title, String... lore) {
+    private static ItemStack named(ItemStack source, List<Component> lines) {
         var item = source.clone(); item.setAmount(1);
-        var meta = item.getItemMeta(); meta.displayName(Component.text(title, NamedTextColor.GOLD));
-        meta.lore(Arrays.stream(lore).map(line -> (Component) Component.text(line, NamedTextColor.GRAY)).toList()); item.setItemMeta(meta); return item;
+        return Texts.icon(item, lines);
     }
 
     @EventHandler public void onClick(InventoryClickEvent event) {

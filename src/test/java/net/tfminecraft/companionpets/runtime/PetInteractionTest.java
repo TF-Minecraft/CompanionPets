@@ -22,6 +22,7 @@ import net.tfminecraft.companionpets.config.CompanionConfig;
 import net.tfminecraft.companionpets.pet.*;
 import net.tfminecraft.companionpets.session.Sessions;
 import net.tfminecraft.companionpets.store.PetStore;
+import net.tfminecraft.companionpets.testutil.PlainChat;
 import net.tfminecraft.companionpets.visual.PetVisual;
 
 class PetInteractionTest {
@@ -1984,7 +1985,7 @@ class PetInteractionTest {
         var otherBody = body.getWorld().spawn(player.getLocation().add(2, 0, 0), org.bukkit.entity.Wolf.class); runtime.remember(other, otherBody);
         actions.onChat(player, "Toby follow");
         assertEquals(PetOrder.SIT, pet.order()); assertEquals(PetOrder.SIT, other.order());
-        assertTrue(player.nextMessage().contains("More than one"));
+        assertTrue(PlainChat.next(player).contains("More than one"));
     }
 
     @Test void hearingANameHoldsAttentionButDoesNotCancelAnExplicitPosture() {
@@ -2173,9 +2174,9 @@ class PetInteractionTest {
         PlayerMock observer = registerChatListeners();
         runtime.sessions().release(player.getUniqueId(), new net.tfminecraft.companionpets.session.ReleasePrompt(pet.id(), System.currentTimeMillis() + 30_000));
         var event = chatEvent("yes"); org.bukkit.Bukkit.getPluginManager().callEvent(event);
-        assertTrue(event.isCancelled()); assertNull(observer.nextMessage());
+        assertTrue(event.isCancelled()); assertNull(PlainChat.next(observer));
         ((org.mockbukkit.mockbukkit.ServerMock) org.bukkit.Bukkit.getServer()).getScheduler().performTicks(1);
-        assertNull(runtime.store().get(pet.id())); assertTrue(player.nextMessage().contains("is gone")); assertNull(observer.nextMessage());
+        assertNull(runtime.store().get(pet.id())); assertTrue(PlainChat.next(player).contains("is gone")); assertNull(PlainChat.next(observer));
     }
 
     @Test void eggAndRenameInputsStayPrivateAndOrdinaryChatStillBroadcasts() {
@@ -2185,11 +2186,11 @@ class PetInteractionTest {
         runtime.sessions().clearHatch(player.getUniqueId());
         runtime.sessions().rename(player.getUniqueId(), new net.tfminecraft.companionpets.session.RenamePrompt(pet.id(), System.currentTimeMillis() + 30_000));
         var rename = chatEvent("Secret name"); org.bukkit.Bukkit.getPluginManager().callEvent(rename); assertTrue(rename.isCancelled());
-        assertNull(observer.nextMessage());
+        assertNull(PlainChat.next(observer));
         ((org.mockbukkit.mockbukkit.ServerMock) org.bukkit.Bukkit.getServer()).getScheduler().performTicks(1);
-        assertEquals("Secret name", runtime.sessions().rename(player.getUniqueId()).name()); assertNull(observer.nextMessage());
+        assertEquals("Secret name", runtime.sessions().rename(player.getUniqueId()).name()); assertNull(PlainChat.next(observer));
         runtime.sessions().clearRename(player.getUniqueId());
-        var normal = chatEvent("Good morning"); org.bukkit.Bukkit.getPluginManager().callEvent(normal); assertFalse(normal.isCancelled()); assertEquals("Good morning", observer.nextMessage());
+        var normal = chatEvent("Good morning"); org.bukkit.Bukkit.getPluginManager().callEvent(normal); assertFalse(normal.isCancelled()); assertEquals("Good morning", PlainChat.next(observer));
     }
 
     @Test void queuedConfirmationCannotConfirmAReplacementPrompt() {

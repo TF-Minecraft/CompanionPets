@@ -38,6 +38,8 @@ import net.tfminecraft.companionpets.play.FetchJob;
 import net.tfminecraft.companionpets.play.FetchPhase;
 import net.tfminecraft.companionpets.session.TrainingSession;
 import net.tfminecraft.companionpets.text.PetTexts;
+import net.tfminecraft.companionpets.text.Texts;
+import net.tfminecraft.tlibs.feedback.MessageType;
 
 public final class PetTicker implements Runnable {
     private static final long MISSING_BODY_GRACE_MILLIS = 5_000L;
@@ -148,7 +150,7 @@ public final class PetTicker implements Runnable {
                     actions.markSleep(body, true);
                 }
                 if (online) {
-                    PetFx.bar(owner, pet.name() + " lies down to rest");
+                    PetFx.notice(owner, "notice.lies-down", Texts.pet(pet));
                 }
             }
             List<CareNotice> notices = NeedClock.advance(pet, new CareInput(
@@ -172,21 +174,26 @@ public final class PetTicker implements Runnable {
                     runtime.visual().removeBody(body);
                 }
                 if (online) {
-                    PetFx.tell(owner, pet.name() + " grew too weak without care and has passed away.");
+                    Texts.error(owner, "pet.died-uncared", Texts.pet(pet));
                 }
                 continue;
             }
             if (online) {
                 for (CareNotice notice : notices) {
                     if (notice.kind() == CareNotice.Kind.ENTERED_LOW && notice.need() != null) {
-                        PetFx.bar(owner, PetTexts.lowNeed(pet.name(), pet.sex(), notice.need()));
+                        PetFx.notice(owner, "notice.low." + PetTexts.id(notice.need()), Texts.pet(pet));
                         if (body != null) {
                             runtime.voice().ambient(body);
                             PetTypeDef petType = runtime.config().type(pet.typeId());
                             PetFx.need(body, notice.need(), petType == null ? null : petType.foodIcon());
                         }
                     } else if (notice.kind() != CareNotice.Kind.ENTERED_LOW) {
-                        PetFx.bar(owner, PetTexts.illness(pet.name(), pet.sex(), pet.illness()));
+                        // Untreated, these two can end in death, so they stay readable in chat.
+                        switch (pet.illness()) {
+                            case SICK -> PetFx.notice(owner, MessageType.WARNING, "pet.sick", Texts.pet(pet));
+                            case WEAKENED -> PetFx.notice(owner, MessageType.WARNING, "pet.weakened", Texts.pet(pet));
+                            default -> PetFx.notice(owner, "notice.unwell", Texts.pet(pet));
+                        }
                     }
                 }
             }
@@ -199,7 +206,7 @@ public final class PetTicker implements Runnable {
             if ((before == null && favorite.toy() != null) || (before != null && !before.equals(favorite.toy()))) {
                 pet.favoriteToy(favorite.toy());
                 if (favorite.notifyLost() && online) {
-                    PetFx.tell(owner, pet.name() + " has a new favorite toy: the " + PetTexts.itemName(favorite.toy()) + ".");
+                    Texts.info(owner, "pet.favorite-toy", Texts.pet(pet, "toy", PetTexts.toyName(favorite.toy())));
                 }
             }
             if (pet.carriedToy() != null && withOwner && body != null && owner != null) {
@@ -218,7 +225,7 @@ public final class PetTicker implements Runnable {
             if (pet.activity() == Activity.SLEEPING && pet.order() != net.tfminecraft.companionpets.pet.PetOrder.LAY && pet.need(Need.ENERGY) >= 100.0) {
                 pet.activity(Activity.NONE);
                 if (online) {
-                    PetFx.bar(owner, pet.name() + " wakes up, fully rested");
+                    PetFx.notice(owner, "notice.wakes-up", Texts.pet(pet));
                 }
             }
         }
@@ -455,16 +462,16 @@ public final class PetTicker implements Runnable {
                     && body.getWorld().equals(player.getWorld())
                     && body.getLocation().distance(player.getLocation()) <= runtime.config().training().sessionDistance();
             if (pet == null || pet.stored()) {
-                actions.endTraining(player, pet, "your pet went back to the Pet House");
+                actions.endTraining(player, pet, Texts.word("training.end.in-house"));
             } else if (type == null) {
-                actions.endTraining(player, pet, "your pet type is no longer configured");
+                actions.endTraining(player, pet, Texts.word("training.end.not-configured"));
             } else if (!holding) {
                 String treatName = actions.treatName(pet);
                 actions.endTraining(player, pet, java.util.Arrays.stream(player.getInventory().getContents()).anyMatch(item -> type.isTreat(HeldItem.of(item)))
-                        ? "you put the " + treatName + " away"
-                        : "you ran out of " + treatName);
+                        ? Texts.word("training.end.treat-away", "treat", treatName)
+                        : Texts.word("training.end.treat-gone", "treat", treatName));
             } else if (!close) {
-                actions.endTraining(player, pet, "you walked too far from " + PetTexts.him(pet.sex()));
+                actions.endTraining(player, pet, Texts.word("training.end.too-far", Texts.pet(pet)));
             } else if (session.bored() && now > session.rewardUntil()) {
                 actions.endForRest(player, pet);
             } else if (session.rewardTrick() != null && now > session.rewardUntil()) {

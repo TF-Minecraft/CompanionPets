@@ -44,6 +44,7 @@ import net.tfminecraft.companionpets.pet.PetOrder;
 import net.tfminecraft.companionpets.pet.PetPersonality;
 import net.tfminecraft.companionpets.pet.PetSex;
 import net.tfminecraft.companionpets.pet.Trick;
+import net.tfminecraft.companionpets.text.Texts;
 
 public final class PetStore {
     private final Logger logger;
@@ -763,8 +764,8 @@ public final class PetStore {
     public List<String> unassigned() {
         List<String> rows = new ArrayList<>();
         all().stream().filter(pet -> pet.ownerCharacterId() == null || pet.ownershipHeld())
-                .forEach(pet -> rows.add("Pet " + pet.name() + " [" + pet.id() + "] needs reviewed ownership"));
-        kennels.forEach((key, account) -> { if (!kennelCharacters.containsKey(key) || heldKennels.contains(key)) rows.add("Pet House " + key + " needs reviewed ownership"); });
+                .forEach(pet -> rows.add(Texts.word("staff.list.held-pet", "pet", pet.name(), "id", pet.id())));
+        kennels.forEach((key, account) -> { if (!kennelCharacters.containsKey(key) || heldKennels.contains(key)) rows.add(Texts.word("staff.list.held-house", "place", key)); });
         return List.copyOf(rows);
     }
     public UUID kennelCharacter(String key) { return kennelCharacters.get(key); }

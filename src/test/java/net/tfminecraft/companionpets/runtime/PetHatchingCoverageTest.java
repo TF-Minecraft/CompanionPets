@@ -30,6 +30,7 @@ import net.tfminecraft.companionpets.session.Sessions;
 import net.tfminecraft.companionpets.store.PetStore;
 import net.tfminecraft.companionpets.testutil.GoalServerMock;
 import net.tfminecraft.companionpets.testutil.CollisionWorldMock;
+import net.tfminecraft.companionpets.testutil.PlainChat;
 import net.tfminecraft.companionpets.visual.IdleVisual;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -155,7 +156,7 @@ class PetHatchingCoverageTest {
     private String messages() {
         var messages = new StringBuilder();
         String line;
-        while ((line = player.nextMessage()) != null) messages.append(line).append('\n');
+        while ((line = PlainChat.next(player)) != null) messages.append(line).append('\n');
         return messages.toString();
     }
 
@@ -298,7 +299,7 @@ class PetHatchingCoverageTest {
         assertNull(runtime.sessions().hatch(player.getUniqueId()));
         assertEquals(egg, player.getInventory().getItemInMainHand());
         assertTrue(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
-                .serialize(player.nextActionBar()).contains("don't know how to hatch"));
+                .serialize(player.nextComponentMessage()).contains("don't know how to hatch"));
 
         player.addAttachment(runtime.plugin(), "test.hatch", true);
         begin(); namePet(); chat("yes");

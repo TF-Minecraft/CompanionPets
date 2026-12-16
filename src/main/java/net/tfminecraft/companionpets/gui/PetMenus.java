@@ -13,8 +13,6 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 
 import net.tfminecraft.companionpets.config.PetTypeDef;
@@ -25,6 +23,7 @@ import net.tfminecraft.companionpets.pet.Pet;
 import net.tfminecraft.companionpets.pet.Trick;
 import net.tfminecraft.companionpets.runtime.PetRuntime;
 import net.tfminecraft.companionpets.text.PetTexts;
+import net.tfminecraft.companionpets.text.Texts;
 import net.tfminecraft.companionpets.training.TrainingMath;
 import net.tfminecraft.companionpets.training.TrainingSettings;
 
@@ -70,7 +69,7 @@ public final class PetMenus {
         holder.house(house);
         holder.petHouseBack(petHouseBack);
         holder.petHousePage(petHousePage);
-        Inventory inventory = Bukkit.createInventory(holder, 45, title(pet.name()));
+        Inventory inventory = Bukkit.createInventory(holder, 45, Texts.menuTitle("menu.care.title", "pet", pet.name()));
         holder.inventory(inventory);
         fillCare(player, inventory, pet);
         player.openInventory(inventory);
@@ -104,76 +103,50 @@ public final class PetMenus {
         ItemStack food = type == null || type.foodIcon() == null ? new ItemStack(Material.COOKED_BEEF) : type.foodIcon().icon(Material.COOKED_BEEF);
         boolean sick = pet.illness() != Illness.NONE;
 
-        inventory.setItem(4, named(egg, PetTypeDef.speciesName(type, pet.typeId()), NamedTextColor.WHITE,
-                line("Species", NamedTextColor.GRAY)));
-        inventory.setItem(11, named(Material.WHITE_DYE, "Sex", NamedTextColor.WHITE,
-                line(PetTexts.sexName(pet.sex()), NamedTextColor.GRAY)));
-        inventory.setItem(13, named(Material.NAME_TAG, pet.name(), NamedTextColor.WHITE,
-                condition(pet),
-                Component.empty(),
-                management ? line("Rename " + PetTexts.him(pet.sex()) + " from your Pet House", NamedTextColor.DARK_GRAY) : null));
-        inventory.setItem(15, named(Material.CLOCK, "Age", NamedTextColor.WHITE,
-                line(PetTexts.age(pet.bornAt(), System.currentTimeMillis()), NamedTextColor.GRAY)));
+        Object[] about = Texts.pet(pet);
 
-        Component treat = itemList(type == null ? List.of() : type.treats(), "treats");
+        inventory.setItem(4, icon(egg, Texts.lines("menu.care.species", "species", PetTypeDef.speciesName(type, pet.typeId()))));
+        inventory.setItem(11, icon(Material.WHITE_DYE, Texts.lines("menu.care.sex", "sex", PetTexts.sexName(pet.sex()))));
+        inventory.setItem(13, icon(Material.NAME_TAG, Texts.lines("menu.care.name", "pet", pet.name(), "condition", condition(pet)),
+                management ? Texts.lines("menu.care.rename", about) : List.of()));
+        inventory.setItem(15, icon(Material.CLOCK, Texts.lines("menu.care.age", "age", PetTexts.age(pet.bornAt(), System.currentTimeMillis()))));
+
         // Lore lines stay short; Minecraft widens the whole tooltip to its longest line.
-        inventory.setItem(20, needIcon(food, pet, Need.HUNGER, List.of(
-                line("Feed " + PetTexts.him(pet.sex()) + ":", NamedTextColor.DARK_GRAY),
-                line(" ", NamedTextColor.DARK_GRAY).append(foods(type)))));
-        inventory.setItem(21, needIcon(new ItemStack(Material.SUNFLOWER), pet, Need.MOOD, List.of(
-                line("Throw a toy, or pet " + PetTexts.him(pet.sex()) + " by hand", NamedTextColor.DARK_GRAY),
-                line("Treats: ", NamedTextColor.DARK_GRAY).append(treat))));
-        inventory.setItem(22, needIcon(new ItemStack(Material.BLAZE_POWDER), pet, Need.ENERGY, List.of(
-                line("Rests while sitting or lying down", NamedTextColor.DARK_GRAY),
-                line(PetTexts.He(pet.sex()) + " lies down when exhausted", NamedTextColor.DARK_GRAY))));
+        inventory.setItem(20, needIcon(food, pet, Need.HUNGER, Texts.lines("menu.care.feed",
+                Texts.pet(pet, "foods", itemList(type == null ? List.of() : List.copyOf(type.foods().keySet()), "word.food")))));
+        inventory.setItem(21, needIcon(new ItemStack(Material.SUNFLOWER), pet, Need.MOOD, Texts.lines("menu.care.cheer",
+                Texts.pet(pet, "treats", itemList(type == null ? List.of() : type.treats(), "word.treats")))));
+        inventory.setItem(22, needIcon(new ItemStack(Material.BLAZE_POWDER), pet, Need.ENERGY, Texts.lines("menu.care.rest", about)));
         List<ItemRef> brushes = type == null ? List.of() : type.brushes();
         ItemRef brush = brushes.isEmpty() ? null : brushes.getFirst();
-        inventory.setItem(23, needIcon(brush == null ? new ItemStack(Material.BRUSH) : brush.icon(Material.BRUSH), pet, Need.CLEANLINESS, List.of(
-                line("Brush " + PetTexts.him(pet.sex()) + " with:", NamedTextColor.DARK_GRAY),
-                line(" ", NamedTextColor.DARK_GRAY).append(itemList(brushes, "a cleaning item")))));
+        inventory.setItem(23, needIcon(brush == null ? new ItemStack(Material.BRUSH) : brush.icon(Material.BRUSH), pet, Need.CLEANLINESS,
+                Texts.lines("menu.care.brush", Texts.pet(pet, "brushes", itemList(brushes, "word.brushes")))));
         List<ItemRef> medicines = type == null ? List.of() : type.medicines();
         ItemRef medicine = medicines.isEmpty() ? ItemRef.vanilla(Material.HONEY_BOTTLE) : medicines.getFirst();
         inventory.setItem(24, needIcon(sick ? medicine.icon(Material.HONEY_BOTTLE) : new ItemStack(Material.GOLDEN_APPLE), pet, Need.HEALTH,
-                sick
-                        ? List.of(line("Medicine gives a health boost:", NamedTextColor.DARK_GRAY),
-                                line(" ", NamedTextColor.DARK_GRAY).append(itemList(medicines, "medicine")))
-                        : List.of(line("Food and brushing restore health", NamedTextColor.DARK_GRAY)),
-                line("Recovers over time while:", NamedTextColor.DARK_GRAY),
-                line(" Food and cleanliness >= 25", NamedTextColor.DARK_GRAY),
-                line(" Energy >= 25, or resting", NamedTextColor.DARK_GRAY),
-                line(" (low mood is OK)", NamedTextColor.DARK_GRAY),
-                sick ? line(PetTexts.illness(pet.name(), pet.sex(), pet.illness()), NamedTextColor.RED) : null));
+                Texts.lines("menu.care.recovers"),
+                sick ? Texts.lines("menu.care.illness", "illness", illness(pet)) : List.of(),
+                sick ? Texts.lines("menu.care.medicine", "medicines", itemList(medicines, "word.medicine")) : Texts.lines("menu.care.restore")));
 
-        if (back) MenuNavigation.back(inventory, management ? "Return to the Pet House list" : "Return to this player's pets");
-        inventory.setItem(management ? careSlot(TRICKS_SLOT, back, pet.stored()) : TRICKS_SLOT, action(Material.BOOK, "Tricks",
-                line("See what " + pet.name() + " has learned", NamedTextColor.GRAY)));
+        if (back) MenuNavigation.back(inventory, Texts.lines(management ? "menu.back-to-house" : "staff.menu.back"));
+        inventory.setItem(management ? careSlot(TRICKS_SLOT, back, pet.stored()) : TRICKS_SLOT, action(Material.BOOK, "menu.care.tricks", about));
         if (management) {
             boolean stored = pet.stored();
-            if (stored) inventory.setItem(careSlot(BRING_OUT_SLOT, back, stored), action(Material.LEAD, "Bring out",
-                    line("Bring " + PetTexts.him(pet.sex()) + " out beside you", NamedTextColor.GRAY)));
-            if (!stored) inventory.setItem(careSlot(STORE_SLOT, back, stored), action(Material.BARREL, "Send to Pet House",
-                    line("Take " + PetTexts.him(pet.sex()) + " out of the world", NamedTextColor.GRAY),
-                    line("Bring " + PetTexts.him(pet.sex()) + " out again beside you", NamedTextColor.GRAY),
-                    line("from the Pet House", NamedTextColor.GRAY)));
-            else inventory.setItem(careSlot(STORE_SLOT, back, stored), named(Material.GRAY_DYE, "In Pet House", NamedTextColor.GRAY,
-                    line(pet.name() + " is already resting here", NamedTextColor.GRAY)));
-            inventory.setItem(careSlot(RELEASE_SLOT, back, stored), action(Material.BARRIER, "Release forever",
-                    line(pet.name() + " leaves for good and cannot come back", NamedTextColor.GRAY)));
+            if (stored) inventory.setItem(careSlot(BRING_OUT_SLOT, back, stored), action(Material.LEAD, "menu.care.bring-out", about));
+            if (!stored) inventory.setItem(careSlot(STORE_SLOT, back, stored), action(Material.BARREL, "menu.care.store", about));
+            else inventory.setItem(careSlot(STORE_SLOT, back, stored), icon(Material.GRAY_DYE, Texts.lines("menu.care.stored", about)));
+            inventory.setItem(careSlot(RELEASE_SLOT, back, stored), action(Material.BARRIER, "menu.care.release", about));
         }
-        inventory.setItem(30, named(Material.LEAD, "Bond", NamedTextColor.WHITE,
-                StatLook.bar(pet.bond(), StatLook.BOND),
-                line(StatLook.bondState(pet.bond()), StatLook.BOND),
-                Component.empty(),
-                line("Grows while you spend time together", NamedTextColor.DARK_GRAY)));
-        inventory.setItem(31, named(Material.AMETHYST_SHARD, "Personality", NamedTextColor.WHITE,
-                line(pet.personality().label(), NamedTextColor.AQUA),
-                line(pet.personality().description(), NamedTextColor.GRAY)));
+        inventory.setItem(30, icon(Material.LEAD, Texts.lines("menu.care.bond", "bar", StatLook.bar(pet.bond(), "bond"),
+                "state", StatLook.bondState(pet.bond()))));
+        inventory.setItem(31, icon(Material.AMETHYST_SHARD, Texts.lines("menu.care.personality"),
+                Texts.lines("personality." + PetTexts.id(pet.personality()))));
         inventory.setItem(32, toyIcon(pet));
     }
 
     private static Component condition(Pet pet) {
         if (pet.illness() != Illness.NONE) {
-            return line("● " + PetTexts.illness(pet.name(), pet.sex(), pet.illness()), NamedTextColor.RED);
+            return Texts.part("menu.care.ill", "illness", illness(pet));
         }
         Need worst = null;
         for (Need need : Need.values()) {
@@ -183,26 +156,27 @@ public final class PetMenus {
         }
         double value = pet.need(worst);
         if (NeedBand.of(value) == NeedBand.STABLE) {
-            return line("● Happy and healthy", StatLook.band(value));
+            return StatLook.coloured(value, Texts.word("menu.care.healthy"));
         }
-        return line("● Needs care: " + StatLook.state(worst, value).toLowerCase(java.util.Locale.ROOT), StatLook.band(value));
+        return StatLook.coloured(value, Texts.word("menu.care.needs-care", "state", StatLook.state(worst, value).toLowerCase(java.util.Locale.ROOT)));
     }
 
+    private static String illness(Pet pet) {
+        return Texts.word("menu.care." + PetTexts.id(pet.illness()), "pet", pet.name());
+    }
+
+    /** An item's name without its own main colour, so it takes the colour of the line it is in. */
     private static Component item(ItemRef ref) {
-        return ref.displayName().color(NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false);
-    }
-
-    private static Component foods(PetTypeDef type) {
-        return itemList(type == null ? List.of() : List.copyOf(type.foods().keySet()), "food");
+        return ref.displayName().color(null).decoration(TextDecoration.ITALIC, false);
     }
 
     private static Component itemList(List<ItemRef> items, String fallback) {
-        if (items.isEmpty()) return line(fallback, NamedTextColor.GRAY);
+        if (items.isEmpty()) return Texts.part(fallback);
         Component joined = Component.empty();
         int index = 0;
         for (ItemRef food : items) {
             if (index > 0) {
-                joined = joined.append(line(index == items.size() - 1 ? " or " : ", ", NamedTextColor.DARK_GRAY));
+                joined = joined.append(Component.text(Texts.word(index == items.size() - 1 ? "word.or" : "word.comma")));
             }
             joined = joined.append(item(food));
             index++;
@@ -215,9 +189,9 @@ public final class PetMenus {
         try { if (pet.favoriteToy() != null) toy = ItemRef.parse(pet.favoriteToy()); }
         catch (IllegalArgumentException ignored) { /* Old/removed favourites are reconciled on the next tick. */ }
         if (toy == null) {
-            return named(Material.BARRIER, "No favorite toy yet", NamedTextColor.WHITE);
+            return icon(Material.BARRIER, Texts.lines("menu.care.no-toy"));
         }
-        return named(toy.icon(Material.BONE), "Favorite Toy", NamedTextColor.WHITE, item(toy));
+        return icon(toy.icon(Material.BONE), Texts.lines("menu.care.toy", "toy", item(toy)));
     }
 
     public void openKennel(org.bukkit.entity.Player player) {
@@ -231,7 +205,7 @@ public final class PetMenus {
         MenuHolder holder = new MenuHolder(MenuHolder.Kind.KENNEL, null, null);
         holder.capture(player);
         holder.house(house);
-        Inventory inventory = Bukkit.createInventory(holder, 54, title("Pet House"));
+        Inventory inventory = Bukkit.createInventory(holder, 54, Texts.menuTitle("menu.house.title"));
         holder.inventory(inventory);
         frame(inventory);
         int slot = 0;
@@ -244,13 +218,10 @@ public final class PetMenus {
             PetTypeDef type = runtime.config().type(pet.typeId());
             ItemStack icon = type == null ? new ItemStack(Material.BONE) : type.eggIcon();
             boolean stored = pet.stored();
-            ItemStack item = named(icon, pet.name(), NamedTextColor.GOLD,
-                    line(PetTexts.sexName(pet.sex()) + " " + PetTypeDef.speciesName(type, pet.typeId()),
-                            NamedTextColor.GRAY),
-                    line(stored ? "Resting in the Pet House" : "Out and about", stored ? NamedTextColor.DARK_GRAY : NamedTextColor.GREEN),
-                    line("Energy ", StatLook.theme(Need.ENERGY)).append(StatLook.bar(pet.need(Need.ENERGY))),
-                    Component.empty(),
-                    line("Click to open", NamedTextColor.YELLOW));
+            ItemStack item = icon(icon, Texts.lines("menu.house.pet", "pet", pet.name(), "sex", PetTexts.sexName(pet.sex()),
+                            "species", PetTypeDef.speciesName(type, pet.typeId())),
+                    Texts.lines(stored ? "menu.house.resting" : "menu.house.outside"),
+                    Texts.lines("menu.house.open", "bar", StatLook.bar(pet.need(Need.ENERGY))));
             ItemMeta meta = item.getItemMeta();
             meta.getPersistentDataContainer().set(runtime.petKey(), PersistentDataType.STRING, pet.id().toString());
             item.setItemMeta(meta);
@@ -267,7 +238,7 @@ public final class PetMenus {
         MenuHolder holder = new MenuHolder(MenuHolder.Kind.LEARNED, pet.id(), null);
         holder.capture(player);
         inheritPetHouseNavigation(player, holder);
-        Inventory inventory = Bukkit.createInventory(holder, 27, title(pet.name() + "'s tricks"));
+        Inventory inventory = Bukkit.createInventory(holder, 27, Texts.menuTitle("menu.tricks.title", "pet", pet.name()));
         holder.inventory(inventory);
         frame(inventory);
         TrainingSettings training = runtime.config().training();
@@ -290,21 +261,11 @@ public final class PetMenus {
     }
     private ItemStack learnedIcon(Pet pet, Trick trick, TrainingSettings training) {
         boolean learned = pet.progress(trick) >= training.learnedAt();
-        List<String> words = new ArrayList<>();
-        for (java.util.Map.Entry<String, Trick> entry : pet.words().entrySet()) {
-            if (entry.getValue().equals(trick)) {
-                words.add("“" + entry.getKey() + "”");
-            }
-        }
-        ItemStack item = named(trickMaterial(trick), net.tfminecraft.companionpets.training.TrickAvailability.name(runtime, trick), learned ? NamedTextColor.GREEN : NamedTextColor.GRAY,
-                line(PetTexts.trickDescription(trick), NamedTextColor.GRAY),
-                Component.empty(),
-                words.isEmpty()
-                        ? line("Not taught yet", NamedTextColor.DARK_GRAY)
-                        : line("Say " + String.join(", ", words), NamedTextColor.AQUA),
-                learned
-                        ? line("Learned", NamedTextColor.GREEN)
-                        : StatLook.bar(TrainingMath.percentLearned(pet.progress(trick), training), NamedTextColor.AQUA));
+        String words = words(pet, trick);
+        ItemStack item = icon(trickMaterial(trick), trickLines(trick, learned),
+                words.isEmpty() ? Texts.lines("menu.tricks.not-taught") : Texts.lines("menu.tricks.say", "words", words),
+                learned ? Texts.lines("menu.tricks.learned")
+                        : List.of(StatLook.bar(TrainingMath.percentLearned(pet.progress(trick), training), "training")));
         ItemMeta meta = item.getItemMeta();
         meta.setEnchantmentGlintOverride(learned);
         meta.addItemFlags(ItemFlag.HIDE_DYE);
@@ -320,7 +281,7 @@ public final class PetMenus {
         MenuHolder holder = new MenuHolder(MenuHolder.Kind.TRICK, pet.id(), word);
         holder.capture(player);
         inheritPetHouseNavigation(player, holder);
-        Inventory inventory = Bukkit.createInventory(holder, 27, title("Choose a trick"));
+        Inventory inventory = Bukkit.createInventory(holder, 27, Texts.menuTitle("menu.tricks.choose"));
         holder.inventory(inventory);
         frame(inventory);
         TrainingSettings training = runtime.config().training();
@@ -352,21 +313,18 @@ public final class PetMenus {
         int pages = Math.max(1, (available.size() + TRICKS_PER_PAGE - 1) / TRICKS_PER_PAGE);
         int page = Math.max(0, Math.min(requested, pages - 1));
         holder.page(page);
-        holder.pages(MenuNavigation.pages(holder.getInventory(), page, available.size(), "Return to " + pet.name()));
+        holder.pages(MenuNavigation.pages(holder.getInventory(), page, available.size(),
+                Texts.lines("menu.back-to-pet", "pet", pet.name())));
         List<Trick> subset = available.subList(page * TRICKS_PER_PAGE, Math.min(available.size(), (page + 1) * TRICKS_PER_PAGE));
         for (int i = 0; i < subset.size(); i++) holder.trick(i, subset.get(i));
-        if (subset.isEmpty()) holder.getInventory().setItem(0, named(Material.PAPER, "No available tricks", NamedTextColor.GRAY));
+        if (subset.isEmpty()) holder.getInventory().setItem(0, icon(Material.PAPER, Texts.lines("menu.tricks.none")));
         return subset.toArray(Trick[]::new);
     }
 
     private ItemStack trickIcon(Pet pet, Trick trick, String word, TrainingSettings training) {
         boolean learned = pet.progress(trick) >= training.learnedAt();
-        ItemStack item = named(trickMaterial(trick), net.tfminecraft.companionpets.training.TrickAvailability.name(runtime, trick), learned ? NamedTextColor.GREEN : NamedTextColor.WHITE,
-                line(PetTexts.trickDescription(trick), NamedTextColor.GRAY),
-                Component.empty(),
-                knownAs(pet, trick, training),
-                Component.empty(),
-                line("▶ Click to link “" + word + "”", NamedTextColor.YELLOW));
+        ItemStack item = icon(trickMaterial(trick), trickLines(trick, learned), knownAs(pet, trick, training),
+                Texts.lines("menu.tricks.link", "word", word));
         ItemMeta meta = item.getItemMeta();
         meta.setEnchantmentGlintOverride(learned);
         meta.addItemFlags(ItemFlag.HIDE_DYE);
@@ -388,75 +346,67 @@ public final class PetMenus {
         };
     }
 
-    private static Component knownAs(Pet pet, Trick trick, TrainingSettings training) {
+    private List<Component> trickLines(Trick trick, boolean learned) {
+        return Texts.lines(learned ? "menu.tricks.name-learned" : "menu.tricks.name",
+                "trick", net.tfminecraft.companionpets.training.TrickAvailability.name(runtime, trick), "does", PetTexts.trickDescription(trick));
+    }
+
+    /** The words a pet knows for a trick, or nothing. */
+    private static String words(Pet pet, Trick trick) {
         List<String> words = new ArrayList<>();
         for (java.util.Map.Entry<String, Trick> entry : pet.words().entrySet()) {
             if (entry.getValue().equals(trick)) {
-                words.add("“" + entry.getKey() + "”");
+                words.add(PetTexts.quoted(entry.getKey()));
             }
         }
+        return String.join(Texts.word("word.comma"), words);
+    }
+
+    private static List<Component> knownAs(Pet pet, Trick trick, TrainingSettings training) {
+        String words = words(pet, trick);
         if (words.isEmpty()) {
-            return line("Not taught yet", NamedTextColor.DARK_GRAY);
+            return Texts.lines("menu.tricks.not-taught");
         }
         double progress = pet.progress(trick);
-        Component taught = line("Taught as " + String.join(", ", words) + "  ", NamedTextColor.AQUA);
         if (progress >= training.learnedAt()) {
-            return taught.append(line("✔ Learned", NamedTextColor.GREEN));
+            return Texts.lines("menu.tricks.taught-learned", "words", words);
         }
-        return taught.append(StatLook.bar(TrainingMath.percentLearned(progress, training), NamedTextColor.AQUA));
+        return Texts.lines("menu.tricks.taught", "words", words,
+                "progress", StatLook.bar(TrainingMath.percentLearned(progress, training), "training"));
     }
 
     private static void frame(Inventory inventory) { MenuBackground.fill(inventory); }
 
-    private static ItemStack needIcon(ItemStack material, Pet pet, Need need, List<Component> hint, Component... extra) {
+    @SafeVarargs
+    private static ItemStack needIcon(ItemStack material, Pet pet, Need need, List<Component>... more) {
         double value = pet.need(need);
-        List<Component> lore = new ArrayList<>();
-        lore.add(StatLook.bar(value));
-        lore.add(line(StatLook.state(need, value), StatLook.band(value)));
-        for (Component component : extra) {
-            if (component != null) {
-                lore.add(component);
-            }
-        }
-        lore.add(Component.empty());
-        lore.addAll(hint);
-        return named(material, PetTexts.needName(need), NamedTextColor.WHITE, lore.toArray(new Component[0]));
+        List<Component> lines = Texts.lines("menu.care.need", "need", PetTexts.needName(need), "bar", StatLook.bar(value),
+                "state", StatLook.coloured(value, StatLook.state(need, value)));
+        for (List<Component> part : more) lines.addAll(part);
+        return icon(material, lines);
     }
 
-    private static ItemStack action(Material material, String name, Component... lore) {
-        ItemStack item = named(material, name, NamedTextColor.WHITE, lore);
+    private static ItemStack action(Material material, String key, Object... values) {
+        ItemStack item = icon(material, Texts.lines(key, values));
         ItemMeta meta = item.getItemMeta();
         meta.setEnchantmentGlintOverride(true);
         item.setItemMeta(meta);
         return item;
     }
 
-    private static Component title(String text) {
-        return Component.text(text, NamedTextColor.GOLD);
+    @SafeVarargs
+    private static ItemStack icon(Material material, List<Component>... parts) {
+        return icon(new ItemStack(material), parts);
     }
 
-    private static Component line(String text, TextColor color) {
-        return Component.text(text, color).decoration(TextDecoration.ITALIC, false);
-    }
-
-    private static ItemStack named(Material material, String name, TextColor color, Component... lore) {
-        return named(new ItemStack(material), name, color, lore);
-    }
-
-    private static ItemStack named(ItemStack original, String name, TextColor color, Component... lore) {
-        ItemStack item = original.clone();
-        ItemMeta meta = item.getItemMeta();
-        meta.displayName(Component.text(name, color).decoration(TextDecoration.ITALIC, false));
-        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
+    /** @param parts the item's name, then its lore */
+    @SafeVarargs
+    private static ItemStack icon(ItemStack original, List<Component>... parts) {
         List<Component> lines = new ArrayList<>();
-        for (Component component : lore) {
-            if (component != null) {
-                lines.add(component.decoration(TextDecoration.ITALIC, false));
-            }
-        }
-        if (!lines.isEmpty()) {
-            meta.lore(lines);
-        }
+        for (List<Component> part : parts) lines.addAll(part);
+        ItemStack item = Texts.icon(original.clone(), lines);
+        ItemMeta meta = item.getItemMeta();
+        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
         item.setItemMeta(meta);
         return item;
     }

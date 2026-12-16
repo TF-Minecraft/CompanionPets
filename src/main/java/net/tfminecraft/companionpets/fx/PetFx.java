@@ -23,10 +23,11 @@ import org.bukkit.inventory.ItemStack;
 import io.papermc.paper.entity.LookAnchor;
 import org.bukkit.util.Vector;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.tfminecraft.companionpets.pet.Need;
+import net.tfminecraft.companionpets.text.Texts;
+import net.tfminecraft.tlibs.feedback.Channel;
+import net.tfminecraft.tlibs.feedback.Message;
+import net.tfminecraft.tlibs.feedback.MessageType;
 
 public final class PetFx {
     private static final long REPEAT_AFTER_MILLIS = 1_600L;
@@ -37,21 +38,26 @@ public final class PetFx {
     private PetFx() {
     }
 
-    public static void bar(Player player, String text) {
-        bar(player, Component.text(text));
+    /** A short text about a pet. The file decides whether it goes above the hotbar or to chat. */
+    public static void notice(Player player, String key, Object... values) {
+        notice(player, MessageType.INFO, key, values);
     }
 
-    /** Sent once; MythicLib users such as MMOCore's stats bar wait until it has been read. */
-    public static void bar(Player player, Component text) {
-        show(player, text);
-    }
-
-    public static void tell(Player player, String text) {
-        player.sendMessage(Component.text("✦ ", NamedTextColor.GOLD).append(Component.text(text, NamedTextColor.YELLOW)));
-    }
-
-    public static void tip(Player player, String text) {
-        player.sendMessage(Component.text("   Tip: ", NamedTextColor.AQUA).append(Component.text(text, NamedTextColor.GRAY)));
+    /** The same text right after itself is not sent again for a moment, because players click pets quickly. */
+    public static void notice(Player player, MessageType type, String key, Object... values) {
+        Message message = Texts.get(key, type, values);
+        if (message.isEmpty()) return;
+        long now = System.currentTimeMillis();
+        String text = message.plain();
+        Hold hold = HOLDS.get(player.getUniqueId());
+        if (hold != null && text.equals(hold.text) && now - hold.at < REPEAT_AFTER_MILLIS) {
+            return;
+        }
+        HOLDS.put(player.getUniqueId(), new Hold(text, now));
+        message.send(player);
+        if (message.channels().contains(Channel.ACTION_BAR)) {
+            net.tfminecraft.companionpets.integration.ActionBarReservation.reserve(player, NOTICE_TICKS);
+        }
     }
 
     public static void cue(Player player, Sound sound, float pitch) {
@@ -60,18 +66,6 @@ public final class PetFx {
 
     public static void clearPlayer(UUID playerId) {
         HOLDS.remove(playerId);
-    }
-
-    private static void show(Player player, Component text) {
-        long now = System.currentTimeMillis();
-        String key = PlainTextComponentSerializer.plainText().serialize(text);
-        Hold hold = HOLDS.get(player.getUniqueId());
-        if (hold != null && key.equals(hold.text) && now - hold.at < REPEAT_AFTER_MILLIS) {
-            return;
-        }
-        HOLDS.put(player.getUniqueId(), new Hold(key, now));
-        net.tfminecraft.companionpets.integration.ActionBarReservation.reserve(player, NOTICE_TICKS);
-        player.sendActionBar(text);
     }
 
     public static void ambient(Entity entity) {

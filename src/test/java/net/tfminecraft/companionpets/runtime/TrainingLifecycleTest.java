@@ -14,6 +14,7 @@ import net.tfminecraft.companionpets.pet.PetSex;
 import net.tfminecraft.companionpets.session.Sessions;
 import net.tfminecraft.companionpets.session.TrainingSession;
 import net.tfminecraft.companionpets.store.PetStore;
+import net.tfminecraft.companionpets.testutil.PlainChat;
 import net.tfminecraft.companionpets.visual.IdleVisual;
 
 class TrainingLifecycleTest {
@@ -41,12 +42,12 @@ class TrainingLifecycleTest {
         runtime.sessions().training(player.getUniqueId(), new TrainingSession(pet.id()));
         assertDoesNotThrow(() -> watch.invoke(ticker, System.currentTimeMillis()));
         assertNull(runtime.sessions().training(player.getUniqueId()));
-        assertTrue(player.nextMessage().contains("you put the"));
+        assertTrue(PlainChat.next(player).contains("you put the"));
         player.getInventory().setItemInOffHand(null);
         runtime.sessions().training(player.getUniqueId(), new TrainingSession(pet.id()));
         assertDoesNotThrow(() -> watch.invoke(ticker, System.currentTimeMillis()));
         assertNull(runtime.sessions().training(player.getUniqueId()));
-        assertTrue(player.nextMessage().contains("you ran out of"));
+        assertTrue(PlainChat.next(player).contains("you ran out of"));
     }
 
     @Test void missingPetTypeEndsTrainingWithoutThrowing() throws Exception {
@@ -68,6 +69,6 @@ class TrainingLifecycleTest {
         watch.setAccessible(true);
         assertDoesNotThrow(() -> watch.invoke(ticker, System.currentTimeMillis()));
         assertNull(runtime.sessions().training(player.getUniqueId()));
-        assertTrue(player.nextMessage().contains("no longer configured"));
+        assertTrue(PlainChat.next(player).contains("no longer configured"));
     }
 }

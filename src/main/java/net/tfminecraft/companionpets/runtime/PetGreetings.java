@@ -19,6 +19,7 @@ import net.tfminecraft.companionpets.pet.Illness;
 import net.tfminecraft.companionpets.pet.Need;
 import net.tfminecraft.companionpets.pet.Pet;
 import net.tfminecraft.companionpets.pet.PetOrder;
+import net.tfminecraft.companionpets.text.Texts;
 
 /** Remember real proximity, including unloaded pets, and celebrate one reunion per absence. */
 final class PetGreetings {
@@ -115,7 +116,7 @@ final class PetGreetings {
         job.phaseUntil = now + circleMillis();
         GreetingNavigationGoal.ensure(runtime, pet, body, this);
         runtime.store().requestSave();
-        PetFx.bar(owner, pet.name() + (!reunion ? " recognizes you" : !mobile ? " notices you've returned" : " is happy to see you!"));
+        PetFx.notice(owner, !reunion ? "notice.recognizes" : !mobile ? "notice.notices-return" : "notice.happy-to-see", Texts.pet(pet));
         advance(pet, now);
         return true;
     }

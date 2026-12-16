@@ -18,6 +18,7 @@ import net.tfminecraft.companionpets.session.Sessions;
 import net.tfminecraft.companionpets.session.TrainingSession;
 import net.tfminecraft.companionpets.store.PetStore;
 import net.tfminecraft.companionpets.testutil.GoalServerMock;
+import net.tfminecraft.companionpets.testutil.PlainChat;
 import net.tfminecraft.companionpets.visual.PetVisual;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -151,7 +152,7 @@ class PetTrainingCoverageTest {
     private String messages() {
         StringBuilder result = new StringBuilder();
         String message;
-        while ((message = owner.nextMessage()) != null) result.append(message).append('\n');
+        while ((message = PlainChat.next(owner)) != null) result.append(message).append('\n');
         return result.toString();
     }
     private void clearMessages() { bars(); messages(); }

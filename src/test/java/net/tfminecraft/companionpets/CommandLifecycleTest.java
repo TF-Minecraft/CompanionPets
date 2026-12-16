@@ -1,5 +1,6 @@
 package net.tfminecraft.companionpets;
 
+import net.tfminecraft.companionpets.testutil.PlainChat;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
@@ -36,7 +37,7 @@ class CommandLifecycleTest {
         assertTrue(complete("ins").isEmpty());
         assertTrue(complete("inspect", "").isEmpty());
         command("inspect", "wolf");
-        String message; while ((message = player.nextMessage()) != null) assertFalse(message.contains("inspect"));
+        String message; while ((message = PlainChat.next(player)) != null) assertFalse(message.contains("inspect"));
     }
 
     @Test void testCommandsAndTypesRequirePermission() {
@@ -44,7 +45,7 @@ class CommandLifecycleTest {
         assertTrue(complete("testpet").isEmpty());
         assertTrue(complete("testpet", "").isEmpty());
         command("testpet", "wolf");
-        assertTrue(player.nextMessage().contains("staff only"));
+        assertTrue(PlainChat.next(player).contains("You don't have permission to do that."));
         player.setOp(true);
         assertEquals(List.of("testpet"), complete("testpet"));
         assertEquals(List.of("beagle", "bernesse", "bordercollie", "bordercolliegray", "cat", "catblack", "catfunny",
@@ -58,10 +59,10 @@ class CommandLifecycleTest {
         player.setOp(true);
         int before = player.getWorld().getEntities().size();
         command("testpet");
-        assertTrue(player.nextMessage().contains("testpet <configured-type>"));
+        assertTrue(PlainChat.next(player).contains("testpet <configured-type>"));
 
         command("testpet", "not_a_type");
-        assertTrue(player.nextMessage().contains("Unknown pet type"));
+        assertTrue(PlainChat.next(player).contains("Unknown pet type"));
         assertEquals(before, player.getWorld().getEntities().size());
     }
 
@@ -103,7 +104,7 @@ class CommandLifecycleTest {
         var console = server.getConsoleSender();
         for (String[] args : List.of(new String[]{"moment", "belly"}, new String[]{"testpet", "wolf"})) {
             assertTrue(plugin.onCommand(console, plugin.getCommand("companionpets"), "companionpets", args));
-            assertTrue(console.nextMessage().contains("in game"));
+            assertTrue(PlainChat.next(console).contains("in game"));
         }
     }
 
@@ -112,7 +113,7 @@ class CommandLifecycleTest {
         assertNotNull(server.getPluginCommand("companionpets"));
         assertNull(server.getPluginCommand("petcompanions"));
         assertTrue(server.dispatchCommand(player, "companionpets"));
-        assertTrue(player.nextMessage().contains("staff commands"));
+        assertTrue(PlainChat.next(player).contains("staff commands"));
     }
 
     @Test void commandTreeContainsOnlyCanonicalCommandsAndRejectsRemovedDuplicates() {
@@ -120,7 +121,7 @@ class CommandLifecycleTest {
         assertEquals(List.of("create", "egg", "find", "list", "moment", "reload", "testpet"), complete("")); assertFalse(complete("").contains("order"));
         assertFalse(complete("test", "").contains("needs"));
         for (String old : List.of("admin", "test", "order", "testdog", "social", "personality", "follow", "calm", "animation", "cleantestpets", "freeze", "heal", "needs", "validate", "transfer", "teach", "store", "remove", "rename", "recover")) {
-            command(old); assertTrue(player.nextMessage().contains("staff commands")); while (player.nextMessage() != null) { }
+            command(old); assertTrue(PlainChat.next(player).contains("staff commands")); while (PlainChat.next(player) != null) { }
             assertTrue(complete(old, "").isEmpty());
         }
     }

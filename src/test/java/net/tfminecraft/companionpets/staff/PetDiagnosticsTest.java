@@ -19,6 +19,7 @@ import net.tfminecraft.companionpets.runtime.PetActions;
 import net.tfminecraft.companionpets.runtime.PetRuntime;
 import net.tfminecraft.companionpets.session.Sessions;
 import net.tfminecraft.companionpets.store.PetStore;
+import net.tfminecraft.companionpets.testutil.PlainChat;
 import net.tfminecraft.companionpets.visual.PetVisual;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -243,7 +244,7 @@ class PetDiagnosticsTest {
         assertEquals(List.of("wolf: unavailable custom animation wave_clip"), diagnostics.validate());
         blueprints.put("canine", Set.of("relax", "stroll", "wave_clip"));
         assertEquals(List.of(), diagnostics.validate(), "Optional fallback text remains usable without its animation");
-        assertNull(operator.nextMessage(), "Validation stays internal after the inspection command was removed");
+        assertNull(PlainChat.next(operator), "Validation stays internal after the inspection command was removed");
         assertTrue(pet.stored());
         assertNull(pet.entityId());
         assertEquals(entities, operator.getWorld().getEntities().size());
@@ -258,8 +259,8 @@ class PetDiagnosticsTest {
             for (String[] args : List.of(new String[]{"inspect"}, new String[]{"inspect", "wolf"},
                     new String[]{"inspect", "missing"}, new String[]{"profile", "wolf"})) {
                 assertTrue(commands.execute(operator, args));
-                assertEquals("Use /companionpets to see the available staff commands.", operator.nextMessage());
-                assertNull(operator.nextMessage());
+                assertEquals("Use /companionpets to see the available staff commands.", PlainChat.next(operator));
+                assertNull(PlainChat.next(operator));
             }
             assertTrue(commands.complete(operator, new String[]{"inspect"}).isEmpty());
             assertTrue(commands.complete(operator, new String[]{"inspect", ""}).isEmpty());

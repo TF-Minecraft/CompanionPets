@@ -18,13 +18,13 @@ public final class TestCommands {
 
     public boolean execute(CommandSender sender, String... args) {
         try {
-            StaffCommands.require(sender.hasPermission("companionpets.test"), "You do not have permission to use these staff commands.");
+            StaffCommands.require(sender.hasPermission("companionpets.test"), "staff.no-permission-tests");
             StaffCommands.require(args.length > 0 && List.of("spawn", "moment").contains(args[0].toLowerCase(Locale.ROOT)),
-                    "Use /companionpets testpet <type> [name] or /companionpets moment <kind>.");
-            StaffCommands.require(sender instanceof Player, "This command can only be used in game.");
+                    "staff.usage.tests");
+            StaffCommands.require(sender instanceof Player, "staff.in-game-only");
             Player player = (Player) sender;
             if (args[0].equalsIgnoreCase("spawn")) {
-                StaffCommands.require(args.length >= 2, "Usage: /companionpets testpet <configured-type> [name]");
+                StaffCommands.require(args.length >= 2, "staff.usage.testpet");
                 if (!audit.append(sender, "spawn-learned-requested", null, "none", args[1])) return true;
                 Set<UUID> before = new HashSet<>(); runtime.store().all().forEach(p -> before.add(p.id()));
                 if (actions.spawnTestPet(player, args[1], args.length > 2 ? String.join(" ", Arrays.copyOfRange(args, 2, args.length)) : ""))
@@ -32,13 +32,13 @@ public final class TestCommands {
                             .forEach(p -> audit.append(sender, "spawn-learned", p, "none", StaffAudit.snapshot(p)));
             } else {
                 StaffCommands.require(args.length == 2 && List.of("affection", "bark", "mischief", "dig", "belly", "greeting", "pet-greeting").contains(args[1].toLowerCase(Locale.ROOT)),
-                        "Usage: /companionpets moment <affection|bark|mischief|dig|belly|greeting|pet-greeting>, while looking at your pet.");
+                        "staff.usage.moment");
                 Pet pet = runtime.byEntity(PetActions.lookingAt(player, 6));
-                StaffCommands.require(pet != null && runtime.owns(pet, player), "Look at one of your pets first.");
+                StaffCommands.require(pet != null && runtime.owns(pet, player), "staff.test.look-first");
                 if (!audit.append(sender, "moment-requested", pet, StaffAudit.snapshot(pet), args[1])) return true;
                 if (actions.triggerTestMoment(player, args[1])) audit.append(sender, "moment", pet, "requested", StaffAudit.snapshot(pet));
             }
-        } catch (IllegalArgumentException ex) { sender.sendMessage(ex.getMessage()); }
+        } catch (IllegalArgumentException ex) { StaffRefusal.tell(sender, ex); }
         return true;
     }
 

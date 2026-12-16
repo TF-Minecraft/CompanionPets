@@ -13,16 +13,16 @@ final class PetCreation {
     static final List<String> OPTIONS = List.of("type=", "name=", "tricks=", "hunger=", "mood=", "energy=", "cleanliness=", "health=", "bond=", "sex=", "personality=", "agehours=");
 
     static Pet parse(PetRuntime runtime, UUID owner, String[] args) {
-        StaffCommands.require(args.length >= 3, usage());
+        StaffCommands.require(args.length >= 3, "staff.usage.create");
         Map<String, String> options = readOptions(args, false);
         String typeId = options.get("type");
-        StaffCommands.require(typeId != null && !typeId.isBlank(), "Choose the pet type with type=<type>. Example: /companionpets create " + args[1] + " type=beagle name=Toby");
+        StaffCommands.require(typeId != null && !typeId.isBlank(), "staff.create.choose-type", "owner", args[1]);
         var type = runtime.config().type(typeId);
-        StaffCommands.require(type != null, "Unknown configured pet type: " + typeId + ". Use Tab after type=.");
+        StaffCommands.require(type != null, "staff.create.unknown-type", "type", typeId);
         String name = Names.sanitize(options.getOrDefault("name", "").replace("\"", ""));
-        StaffCommands.require(!name.isBlank(), "Add name=<pet name>. Example: name=Toby");
+        StaffCommands.require(!name.isBlank(), "staff.create.add-name");
         PetSex sex = Names.sex(options.getOrDefault("sex", "male"));
-        StaffCommands.require(sex != null, "sex must be male or female.");
+        StaffCommands.require(sex != null, "staff.create.sex");
         var pet = new Pet(UUID.randomUUID(), owner, type.id(), name, sex);
         pet.stored(true);
         pet.bornAt(System.currentTimeMillis());
@@ -35,7 +35,7 @@ final class PetCreation {
         if (options.containsKey("agehours")) pet.bornAt(Math.max(0, System.currentTimeMillis() - Math.round(number(options, "agehours", 876_000) * 3_600_000)));
         if (options.containsKey("personality")) {
             try { pet.personality(PetPersonality.valueOf(options.get("personality").toUpperCase(Locale.ROOT))); }
-            catch (IllegalArgumentException ex) { throw new IllegalArgumentException("personality must be friendly, playful, shy, territorial or grumpy."); }
+            catch (IllegalArgumentException ex) { throw new StaffRefusal("staff.create.personality"); }
         }
         String tricks = options.getOrDefault("tricks", "none");
         List<String> selected = tricks.equalsIgnoreCase("all")
@@ -44,11 +44,11 @@ final class PetCreation {
         for (String token : selected) {
             String[] parts = token.split(":", 2);
             Trick trick = Trick.valueOf(parts[0].trim());
-            StaffCommands.require(TrickAvailability.allows(runtime, pet, trick), "Unavailable trick for " + type.id() + ": " + parts[0]);
+            StaffCommands.require(TrickAvailability.allows(runtime, pet, trick), "staff.create.trick", "type", type.id(), "trick", parts[0]);
             String word = Names.sanitize(parts.length == 2 ? parts[1] : trick.name().toLowerCase(Locale.ROOT));
-            StaffCommands.require(!word.isBlank(), "A trick word cannot be empty.");
+            StaffCommands.require(!word.isBlank(), "staff.create.empty-word");
             var previous = pet.trickFor(word);
-            StaffCommands.require(previous == null || previous.equals(trick), "Word already assigned to another trick: " + word);
+            StaffCommands.require(previous == null || previous.equals(trick), "staff.create.word-used", "word", word);
             pet.progress(trick, 100); pet.bindWord(word, trick);
         }
         pet.favoriteToy(net.tfminecraft.companionpets.play.FavoriteToy.reconcile(null,
@@ -56,14 +56,11 @@ final class PetCreation {
         return pet;
     }
 
-    static String usage() {
-        return "Usage: /companionpets create <player> type=<type> name=<name> [tricks=all|none|follow,sit] [hunger=100 ...]. Use Tab after each space or '='.";
-    }
-
     /** Keep the previous positional syntax accepted, but complete named parameters. */
     private static Map<String, String> readOptions(String[] args, boolean partial) {
         Map<String, String> result = new LinkedHashMap<>();
         int start = 2;
+        var usage = net.tfminecraft.companionpets.text.Texts.part("staff.usage.create");
         if (args.length > 2 && !args[2].contains("=") && !args[2].isBlank()) {
             result.put("type", args[2]);
             start = 3;
@@ -75,16 +72,16 @@ final class PetCreation {
         for (int index = start; index < args.length; index++) {
             if (args[index].isBlank()) continue;
             String[] pair = args[index].split("=", 2);
-            StaffCommands.require(pair.length == 2, "Expected parameter=value: " + args[index] + ". " + usage());
+            StaffCommands.require(pair.length == 2, "staff.create.parameter", "value", args[index], "usage", usage);
             String key = pair[0].toLowerCase(Locale.ROOT);
-            StaffCommands.require(OPTIONS.contains(key + "="), "Unknown creation parameter: " + key);
+            StaffCommands.require(OPTIONS.contains(key + "="), "staff.create.unknown-parameter", "name", key);
             String value = pair[1];
             if (key.equals("name") || key.equals("tricks")) {
                 while (index + 1 < args.length && !args[index + 1].contains("=")) value += " " + args[++index];
                 value = value.trim();
             }
-            StaffCommands.require(partial || !value.isBlank(), "Add a value after " + key + "=.");
-            StaffCommands.require(result.putIfAbsent(key, value) == null, "Repeated creation parameter: " + key);
+            StaffCommands.require(partial || !value.isBlank(), "staff.create.add-value", "name", key);
+            StaffCommands.require(result.putIfAbsent(key, value) == null, "staff.create.repeated", "name", key);
         }
         return result;
     }
@@ -142,8 +139,8 @@ final class PetCreation {
     private static double number(Map<String, String> options, String key, double max) {
         double value;
         try { value = Double.parseDouble(options.get(key)); }
-        catch (NumberFormatException ex) { throw new IllegalArgumentException(key + " must be a number."); }
-        StaffCommands.require(Double.isFinite(value) && value >= 0 && value <= max, key + " must be between 0 and " + max + ".");
+        catch (NumberFormatException ex) { throw new StaffRefusal("staff.create.not-a-number", "name", key); }
+        StaffCommands.require(Double.isFinite(value) && value >= 0 && value <= max, "staff.create.range", "name", key, "max", max);
         return value;
     }
 }

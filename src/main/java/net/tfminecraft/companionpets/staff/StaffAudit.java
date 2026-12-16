@@ -35,7 +35,7 @@ public final class StaffAudit {
             return true;
         } catch (IOException ex) {
             runtime.plugin().getLogger().log(java.util.logging.Level.SEVERE, "Could not append staff audit", ex);
-            actor.sendMessage("The staff audit could not be written. Check the server log.");
+            net.tfminecraft.companionpets.text.Texts.staff(actor, "staff.audit-failed");
             return false;
         }
     }

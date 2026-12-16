@@ -8,7 +8,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.tfminecraft.companionpets.text.Texts;
 import net.tfminecraft.companionpets.pet.*;
 import net.tfminecraft.companionpets.runtime.PetActions;
 import net.tfminecraft.companionpets.runtime.PetRuntime;
@@ -41,9 +41,9 @@ public final class StaffCommands {
     public boolean execute(CommandSender sender, String... args) {
         try {
             require(args.length > 0 && ACTIONS.contains(args[0].toLowerCase(Locale.ROOT)),
-                    "Use /companionpets to see the available staff commands.");
+                    "staff.usage.any");
             String action = args[0].toLowerCase(Locale.ROOT);
-            require(sender.hasPermission(permission(action)), "You do not have permission to use " + action + ".");
+            require(sender.hasPermission(permission(action)), "staff.no-permission-action", "action", action);
             switch (action) {
                 case "list" -> list(sender, args);
                 case "find" -> find(sender, args);
@@ -51,14 +51,14 @@ public final class StaffCommands {
                 case "egg" -> giveEgg(sender, args);
             }
         } catch (IllegalArgumentException ex) {
-            sender.sendMessage(ex.getMessage() == null ? "Invalid command arguments." : ex.getMessage());
+            StaffRefusal.tell(sender, ex);
         }
         return true;
     }
 
     public UUID resolveOwner(String token) {
         UUID character = net.tfminecraft.companionpets.ownership.CharacterAccess.resolve(token);
-        require(character != null, "Unknown or ambiguous character '" + token + "'. Specify a known character UUID or unique living character name.");
+        require(character != null, "staff.list.owner-unknown", "name", token);
         return character;
     }
 
@@ -89,20 +89,20 @@ public final class StaffCommands {
 
     public Pet resolveNamedPet(String player, String name) {
         var matches = owned(resolveOwner(player)).stream().filter(p -> p.name().equalsIgnoreCase(name)).toList();
-        require(!matches.isEmpty(), "No pet named '" + name + "' belongs to " + player + ". Use /companionpets list " + player + ".");
-        require(matches.size() == 1, "Several pets have that name. Open /companionpets list " + player + " and select the pet there.");
+        require(!matches.isEmpty(), "staff.list.no-pet", "name", name, "owner", player);
+        require(matches.size() == 1, "staff.list.several", "owner", player);
         return matches.getFirst();
     }
 
     private void list(CommandSender sender, String[] args) {
         if (args.length == 1) {
-            sender.sendMessage("Usage: /companionpets list <player> [pet name]. Use Tab to select a player.");
+            Texts.staff(sender, "staff.usage.list");
             return;
         }
         if (args[1].equalsIgnoreCase("unassigned")) {
             var held = runtime.store().unassigned();
-            sender.sendMessage("Unassigned or held pet records: " + held.size());
-            held.forEach(sender::sendMessage);
+            Texts.list(sender, "staff.list.unassigned", "count", held.size());
+            held.forEach(record -> Texts.list(sender, "staff.list.record", "record", record));
             return;
         }
         UUID owner = resolveOwner(args[1]);
@@ -112,79 +112,81 @@ public final class StaffCommands {
             else info(sender, pet);
         } else if (sender instanceof Player player) menus.list(player, owner, 0);
         else {
-            sender.sendMessage("Pets belonging to " + ownerName(owner) + ":");
-            owned(owner).forEach(p -> sender.sendMessage(p.name() + " (" + p.typeId() + ") - " + (p.stored() ? "in Pet House" : "outside")));
+            Texts.list(sender, "staff.list.header", "owner", ownerName(owner));
+            owned(owner).forEach(p -> Texts.list(sender, "staff.list.pet", "pet", p.name(), "type", p.typeId(), "place", place(p)));
         }
     }
 
     private void find(CommandSender sender, String[] args) {
         if (args.length == 1) {
-            sender.sendMessage("Usage: /companionpets find <player> [pet name]. Example: /companionpets find Nowko Toby");
+            Texts.staff(sender, "staff.usage.find");
             return;
         }
         UUID owner = resolveOwner(args[1]);
         String name = args.length > 2 ? String.join(" ", Arrays.copyOfRange(args, 2, args.length)) : "";
         var results = PetSearch.find(runtime, owner, null, name);
-        sender.sendMessage("Pets belonging to " + ownerName(owner) + ":");
-        if (results.isEmpty()) sender.sendMessage("No matching pets. Use /companionpets list " + ownerName(owner) + ".");
+        Texts.list(sender, "staff.list.header", "owner", ownerName(owner));
+        if (results.isEmpty()) Texts.list(sender, "staff.find.none", "owner", ownerName(owner));
         for (var result : results) {
-            Component text = Component.text(result.description(), NamedTextColor.YELLOW);
+            Component text = Component.text(result.description());
             if (result.pet() != null)
                 text = text.clickEvent(ClickEvent.suggestCommand("/companionpets list " + ownerName(owner) + " " + result.pet().name()));
-            sender.sendMessage(text);
+            Texts.list(sender, "staff.find.result", "result", text);
         }
     }
 
     public void info(CommandSender sender, Pet pet) {
-        sender.sendMessage(pet.name() + " (" + pet.typeId() + "), owner: " + ownerName(pet.ownerCharacterId()));
-        sender.sendMessage("State: " + (pet.stored() ? "in Pet House" : "outside") + "; order: " + pet.order() + "; illness: " + pet.illness());
-        sender.sendMessage("Needs: " + Arrays.stream(Need.values()).map(n -> n.name().toLowerCase(Locale.ROOT) + "=" + Math.round(pet.need(n))).toList());
-        sender.sendMessage("Tricks: " + pet.words().keySet());
+        Texts.list(sender, "staff.info.pet", "pet", pet.name(), "type", pet.typeId(), "owner", ownerName(pet.ownerCharacterId()));
+        Texts.list(sender, "staff.info.state", "place", place(pet), "order", pet.order(), "illness", pet.illness());
+        Texts.list(sender, "staff.info.needs", "needs", Arrays.stream(Need.values()).map(n -> n.name().toLowerCase(Locale.ROOT) + "=" + Math.round(pet.need(n))).toList());
+        Texts.list(sender, "staff.info.tricks", "words", pet.words().keySet());
     }
 
+    private static String place(Pet pet) { return Texts.word(pet.stored() ? "staff.list.in-house" : "staff.list.outside"); }
+
     private void create(CommandSender sender, String[] args) {
-        require(args.length >= 3, PetCreation.usage());
-        require(runtime.store().canRestoreBodies(), "Pet persistence is unavailable; creation refused.");
+        require(args.length >= 3, "staff.usage.create");
+        require(runtime.store().canRestoreBodies(), "staff.create.unavailable");
         UUID owner = resolveOwner(args[1]);
-        require(net.tfminecraft.companionpets.ownership.CharacterAccess.alive(owner), "Creation requires a living character.");
+        require(net.tfminecraft.companionpets.ownership.CharacterAccess.alive(owner), "staff.create.dead");
         UUID account = net.tfminecraft.companionpets.ownership.CharacterAccess.account(owner);
-        require(account != null, "The character owner is unavailable.");
+        require(account != null, "staff.create.no-account");
         Pet pet = PetCreation.parse(runtime, account, args);
         pet.ownership(account, owner);
-        require(runtime.store().countPets(account) < runtime.config().limits().maxPets(), "The player already has the maximum number of pets.");
+        require(runtime.store().countPets(account) < runtime.config().limits().maxPets(), "staff.create.too-many");
         if (!audit.append(sender, "create-requested", pet, "none", StaffAudit.snapshot(pet))) return;
         runtime.store().add(pet);
         if (!runtime.store().save()) {
             boolean removed = runtime.store().remove(pet.id());
             if (removed) runtime.store().save();
             audit.append(sender, "create-save-failed", pet, "none", "rollback=" + removed);
-            sender.sendMessage("Creation could not be saved; no body was spawned. Check the server log.");
+            Texts.staff(sender, "staff.create.not-saved");
             return;
         }
         audit.append(sender, "create", pet, "none", StaffAudit.snapshot(pet));
-        sender.sendMessage("Created " + pet.name() + " (" + pet.typeId() + ") in " + ownerName(owner) + "'s Pet House.");
+        Texts.staff(sender, "staff.create.done", "pet", pet.name(), "type", pet.typeId(), "owner", ownerName(owner));
     }
 
     private void giveEgg(CommandSender sender, String[] args) {
-        require(args.length >= 2 && args.length <= 4, "Usage: /companionpets egg <type|all> [online-player] [1..64]");
+        require(args.length >= 2 && args.length <= 4, "staff.usage.egg");
         Player target = args.length >= 3 ? Bukkit.getPlayerExact(args[2]) : sender instanceof Player player ? player : null;
-        require(target != null, "Specify an online player; a staff player can omit the name to receive the eggs.");
+        require(target != null, "staff.egg.no-player");
         int amount;
         try {
             amount = args.length == 4 ? Integer.parseInt(args[3]) : 1;
         } catch (NumberFormatException ex) {
-            throw new IllegalArgumentException("Egg amount must be between 1 and 64.");
+            throw new StaffRefusal("staff.egg.amount");
         }
-        require(amount >= 1 && amount <= 64, "Egg amount must be between 1 and 64.");
+        require(amount >= 1 && amount <= 64, "staff.egg.amount");
         var selected = args[1].equalsIgnoreCase("all") ? new ArrayList<>(runtime.config().types().values())
                 : runtime.config().type(args[1]) == null ? List.<net.tfminecraft.companionpets.config.PetTypeDef>of() : List.of(runtime.config().type(args[1]));
-        require(!selected.isEmpty(), "Unknown configured pet type: " + args[1]);
+        require(!selected.isEmpty(), "staff.egg.unknown-type", "type", args[1]);
         var prepared = new LinkedHashMap<net.tfminecraft.companionpets.config.PetTypeDef, org.bukkit.inventory.ItemStack>();
         for (var type : selected) {
             var item = type.egg().create();
-            require(item != null, "Egg unavailable for " + type.id() + "; check its provider and ID.");
+            require(item != null, "staff.egg.unavailable", "type", type.id());
             if (type.egg().kind() == net.tfminecraft.companionpets.item.ItemRef.Kind.MMOITEMS)
-                require(Bukkit.getPluginCommand("mmoitems:mi") != null, "The MMOItems give command is unavailable.");
+                require(Bukkit.getPluginCommand("mmoitems:mi") != null, "staff.egg.no-mmoitems");
             if (type.eggCustomModelData() != null) {
                 var meta = item.getItemMeta(); meta.setCustomModelData(type.eggCustomModelData()); item.setItemMeta(meta);
             }
@@ -203,13 +205,13 @@ public final class StaffCommands {
             }
             if (!success) {
                 audit.append(sender, "giveegg-failed", null, "requested", "delivered=" + delivered + ";failed=" + entry.getKey().id());
-                sender.sendMessage("Egg delivery failed for " + entry.getKey().id() + ". Already delivered " + delivered + " types; check the server log.");
+                Texts.staff(sender, "staff.egg.failed", "type", entry.getKey().id(), "count", delivered);
                 return;
             }
             delivered++;
         }
         audit.append(sender, "giveegg", null, "requested", target.getUniqueId() + ":types=" + delivered + ":each=" + amount);
-        sender.sendMessage("Gave " + amount + " egg(s) for " + delivered + " configured type(s) to " + target.getName() + ".");
+        Texts.staff(sender, "staff.egg.done", "amount", amount, "count", delivered, "player", target.getName());
     }
 
     public List<String> complete(CommandSender sender, String[] args) {
@@ -255,5 +257,6 @@ public final class StaffCommands {
     public static List<String> filter(Collection<String> values, String prefix) {
         return values.stream().filter(v -> v.toLowerCase(Locale.ROOT).startsWith(prefix.toLowerCase(Locale.ROOT))).distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList();
     }
-    public static void require(boolean condition, String message) { if (!condition) throw new IllegalArgumentException(message); }
+    /** Stops the command with a message unless the condition holds. */
+    static void require(boolean condition, String key, Object... values) { if (!condition) throw new StaffRefusal(key, values); }
 }

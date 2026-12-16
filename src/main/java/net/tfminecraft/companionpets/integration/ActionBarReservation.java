@@ -8,13 +8,13 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 /**
- * Holds MythicLib's shared action bar while a pet notice is on screen, so plugins
- * that refresh it constantly (MMOCore's health and mana bar) wait instead of
- * overwriting the notice. No MythicLib classes are linked when it is absent.
+ * TLibs sends a pet notice and holds MythicLib's shared action bar back for two seconds. Pet notices are
+ * sentences, so this keeps it back for the three seconds the client shows them, and plugins that refresh it
+ * constantly (MMOCore's health and mana bar) wait. No MythicLib classes are linked when it is absent.
  */
 public final class ActionBarReservation {
-    /** MythicLib NORMAL; MMOCore's default stats bar uses LOWEST (10). */
-    private static final int PRIORITY = 30;
+    /** MythicLib holds one higher than asked: 30, the same as the notice, so the next notice can replace it. */
+    private static final int PRIORITY = 29;
     private record Access(Method data, Method actionBar, Method hide) { }
     private static Access access;
     private static Plugin provider;

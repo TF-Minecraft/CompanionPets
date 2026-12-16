@@ -31,6 +31,7 @@ import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import net.tfminecraft.companionpets.gui.MenuHolder;
 import net.tfminecraft.companionpets.gui.PetMenus;
+import net.tfminecraft.companionpets.testutil.PlainChat;
 import net.tfminecraft.companionpets.session.RenamePrompt;
 import org.bukkit.event.entity.*;
 import org.bukkit.event.player.*;
@@ -502,7 +503,7 @@ class PetListenerCoverageTest {
         fire(death(body));
         assertNull(runtime.store().get(pet.id()));
         assertTrue(runtime.store().isDeleted(pet.id()));
-        assertTrue(owner.nextMessage().contains("has died"));
+        assertTrue(PlainChat.next(owner).contains("has died"));
     }
 
     @Test void neglectDeathSuppressesDropsBeforeAndAfterDurableDeletion() {

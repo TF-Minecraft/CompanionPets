@@ -3,27 +3,7 @@ package net.tfminecraft.companionpets.pet;
 import java.util.UUID;
 
 public enum PetPersonality {
-    FRIENDLY("Friendly", "Enjoys meeting other pets"),
-    PLAYFUL("Playful", "Often wants to chase and play"),
-    SHY("Shy", "Needs time before approaching strangers"),
-    TERRITORIAL("Territorial", "Guards personal space"),
-    GRUMPY("Grumpy", "Quick to complain when crowded");
-
-    private final String label;
-    private final String description;
-
-    PetPersonality(String label, String description) {
-        this.label = label;
-        this.description = description;
-    }
-
-    public String label() {
-        return label;
-    }
-
-    public String description() {
-        return description;
-    }
+    FRIENDLY, PLAYFUL, SHY, TERRITORIAL, GRUMPY;
 
     public boolean badTemper() {
         return this == TERRITORIAL || this == GRUMPY;

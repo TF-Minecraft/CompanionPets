@@ -111,7 +111,6 @@ class PublicContractsCoverageTest {
         String[][] expected={{"Well fed","Peckish","Starving"},{"Cheerful","Restless","Miserable"},{"Full of energy","Tired","Exhausted"},{"Spotless","Scruffy","Filthy"},{"Healthy","Weak","In danger"}};
         Need[] needs={Need.HUNGER,Need.MOOD,Need.ENERGY,Need.CLEANLINESS,Need.HEALTH};
         for(int i=0;i<needs.length;i++) {
-            assertNotNull(StatLook.theme(needs[i]));
             assertEquals(expected[i][0],StatLook.state(needs[i],100));
             assertEquals(expected[i][1],StatLook.state(needs[i],40));
             assertEquals(expected[i][2],StatLook.state(needs[i],0));
@@ -119,8 +118,8 @@ class PublicContractsCoverageTest {
         assertEquals("Wary",StatLook.bondState(0)); assertEquals("Friendly",StatLook.bondState(30));
         assertEquals("Loyal",StatLook.bondState(60)); assertEquals("Devoted",StatLook.bondState(85));
         assertEquals("■".repeat(10),PlainTextComponentSerializer.plainText().serialize(StatLook.bar(50)));
-        assertEquals("■".repeat(5),PlainTextComponentSerializer.plainText().serialize(StatLook.bar(.01,StatLook.BOND,5)));
-        assertEquals("■".repeat(10),PlainTextComponentSerializer.plainText().serialize(StatLook.bar(-1,StatLook.BOND)));
+        assertEquals("■".repeat(10),PlainTextComponentSerializer.plainText().serialize(StatLook.bar(.01,"training")));
+        assertEquals("■".repeat(10),PlainTextComponentSerializer.plainText().serialize(StatLook.bar(-1,"bond")));
     }
     @Test void configuredEggModelsAndYamlTokensPreserveTheirIdentity() throws Exception {
         var type=config("pets:\n  dog: {species: dog, egg: EGG, egg-custom-model-data: 42}\n").type("dog");

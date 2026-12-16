@@ -29,6 +29,7 @@ import net.tfminecraft.companionpets.testutil.CollisionWorldMock;
 import net.tfminecraft.companionpets.visual.PetVisual;
 import net.tfminecraft.companionpets.visual.AnimationController;
 import net.tfminecraft.companionpets.visual.AnimationPlayer;
+import net.tfminecraft.companionpets.testutil.PlainChat;
 import net.tfminecraft.companionpets.config.PetAppearance;
 import org.bukkit.*;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -226,7 +227,7 @@ class PetTickerCoverageTest {
     private String messages() {
         StringBuilder result = new StringBuilder();
         String message;
-        while ((message = owner.nextMessage()) != null) result.append(message).append('\n');
+        while ((message = PlainChat.next(owner)) != null) result.append(message).append('\n');
         return result.toString();
     }
     private void assertSavedNeeds(double hunger) {
@@ -497,7 +498,8 @@ class PetTickerCoverageTest {
         assertFalse(bars().isBlank());
         care(now + 2000, 1000);
         assertEquals(Illness.SICK, pet.illness());
-        assertFalse(bars().isBlank());
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(owner.nextComponentMessage()).contains("is sick and needs medicine"),
+                "Danger to the pet is kept in chat");
         assertSavedNeeds(pet.need(Need.HUNGER));
     }
 

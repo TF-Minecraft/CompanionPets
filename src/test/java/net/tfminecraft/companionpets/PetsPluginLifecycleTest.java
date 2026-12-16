@@ -21,6 +21,7 @@ import net.tfminecraft.companionpets.session.RenamePrompt;
 import net.tfminecraft.companionpets.staff.StaffMenuHolder;
 import net.tfminecraft.companionpets.store.PetStore;
 import net.tfminecraft.companionpets.testutil.GoalServerMock;
+import net.tfminecraft.companionpets.testutil.PlainChat;
 import net.tfminecraft.companionpets.visual.IdleVisual;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -85,9 +86,9 @@ class PetsPluginLifecycleTest {
     }
     private String reload() {
         var console = server.getConsoleSender();
-        while (console.nextMessage() != null) { }
+        while (PlainChat.next(console) != null) { }
         assertTrue(plugin.onCommand(console, null, "companionpets", new String[]{"reload"}));
-        return console.nextMessage();
+        return PlainChat.next(console);
     }
     private Pet pet(UUID owner) { return net.tfminecraft.companionpets.testutil.OwnershipFixture.pet(UUID.randomUUID(), owner, "wolf", "Toby", PetSex.MALE); }
     private void saveBeforeEnable(Pet pet) {
@@ -263,6 +264,17 @@ class PetsPluginLifecycleTest {
         failing.failResource = false;
     }
 
+    @Test void reloadAppliesChangedTextsAndTellsStaffWhenOneCannotBeUsed() throws Exception {
+        prepare(); enable();
+        assertTrue(Files.exists(file("messages.yml")), "The texts are there to edit after the first start");
+        Files.writeString(file("messages.yml"), "staff:\n  reload:\n    done: \"Pets are up to date: {count}\"\n");
+        assertTrue(reload().startsWith("[CompanionPets] Pets are up to date: "));
+        assertNull(PlainChat.next(server.getConsoleSender()));
+        Files.writeString(file("messages.yml"), "staff: [\n");
+        assertTrue(reload().startsWith("[CompanionPets] Pets are up to date: "), "A broken file changes nothing");
+        assertTrue(PlainChat.next(server.getConsoleSender()).contains("Some texts in messages.yml could not be used"));
+    }
+
     @Test void acceptedReloadClosesPetMenusClearsPromptsAndReconfiguresExistingBodies() throws Exception {
         prepare(); var owner = server.addPlayer(); var pet = pet(owner.getUniqueId());
         var body = body(pet, new Location(world, 2, 65, 2)); saveBeforeEnable(pet); enable();
@@ -275,7 +287,7 @@ class PetsPluginLifecycleTest {
         runtime().sessions().rest(pet.id(), System.currentTimeMillis() + 60_000);
         var yaml = config(); yaml.set("pets.friend.entity", "CAT"); yaml.set("pets.friend.egg", "FROG_SPAWN_EGG");
         yaml.set("pets.wolf.sounds", false); yaml.save(file("config.yml").toFile());
-        assertTrue(reload().contains("settings reloaded"));
+        assertTrue(reload().contains("Settings reloaded"));
         assertNotNull(runtime().config().type("friend"));
         assertNotSame(careInventory, owner.getOpenInventory().getTopInventory());
         assertNotSame(staffInventory, staff.getOpenInventory().getTopInventory());
@@ -480,7 +492,7 @@ class PetsPluginLifecycleTest {
                 .newInstance(owner, base.getConstructor(UUID.class).newInstance(body.getUniqueId())));
         var menu = assertInstanceOf(MenuHolder.class, owner.getOpenInventory().getTopInventory().getHolder());
         assertEquals(MenuHolder.Kind.CARE, menu.kind()); assertEquals(pet.id(), menu.petId());
-        assertTrue(reload().contains("settings reloaded"));
+        assertTrue(reload().contains("Settings reloaded"));
         assertTrue(renderer.getClass().getField("removed").getBoolean(renderer));
         assertTrue(renderer.getClass().getField("visible").getBoolean(renderer), "Reload releases the old hidden vanilla body");
         Object replacement = api.getMethod("getModeledEntity", UUID.class).invoke(null, body.getUniqueId());
