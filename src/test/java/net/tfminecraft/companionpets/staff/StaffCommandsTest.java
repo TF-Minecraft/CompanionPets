@@ -118,7 +118,8 @@ class StaffCommandsTest {
                 return super.getOfflinePlayers();
             }
         }); server.addSimpleWorld("world");
-        plugin = net.tfminecraft.companionpets.testutil.OwnershipFixture.plugin();
+        plugin = net.tfminecraft.companionpets.testutil.OwnershipFixture.plugin("CompanionPets");
+        net.tfminecraft.companionpets.text.Texts.load(plugin);
         staff = server.addPlayer("Staff"); staff.setOp(true); staff.openInventory(server.createInventory(null, 9));
         owner = server.addPlayer("Owner");
         var yaml = new YamlConfiguration();

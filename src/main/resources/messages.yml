@@ -156,8 +156,8 @@ pet:
   held: "This pet is waiting for reviewed ownership or recovery"
   sick: "<accent>{pet}</accent> is sick and needs medicine"
   weakened: "<accent>{pet}</accent> is too weak to stand"
-  died: { sound: none, text: "<accent>{pet}</accent> has died" }
-  died-uncared: { sound: none, text: "<accent>{pet}</accent> grew too weak without care and has passed away." }
+  died: "<accent>{pet}</accent> <error>has died"
+  died-uncared: "<accent>{pet}</accent> <error>grew too weak without care and has passed away."
   favorite-toy: "<accent>{pet}</accent> has a new favorite toy: the <val>{toy}</val>."
   same-name: { sound: none, text: "More than one nearby pet matches that name. Look at the intended pet and say its learned word." }
   # Bringing a pet out of the Pet House, while its menu is open.

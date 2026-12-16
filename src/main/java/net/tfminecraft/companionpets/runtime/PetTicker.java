@@ -174,7 +174,7 @@ public final class PetTicker implements Runnable {
                     runtime.visual().removeBody(body);
                 }
                 if (online) {
-                    Texts.error(owner, "pet.died-uncared", Texts.pet(pet));
+                    Texts.info(owner, "pet.died-uncared", Texts.pet(pet));
                 }
                 continue;
             }

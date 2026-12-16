@@ -880,7 +880,7 @@ public final class PetActions {
         runtime.store().requestSave();
         Player owner = runtime.owner(pet);
         if (owner != null && owner.isOnline()) {
-            Texts.error(owner, "pet.died", Texts.pet(pet));
+            Texts.info(owner, "pet.died", Texts.pet(pet));
         }
     }
 

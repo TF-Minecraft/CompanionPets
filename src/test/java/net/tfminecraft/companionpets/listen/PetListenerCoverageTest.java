@@ -504,6 +504,9 @@ class PetListenerCoverageTest {
         assertNull(runtime.store().get(pet.id()));
         assertTrue(runtime.store().isDeleted(pet.id()));
         assertTrue(PlainChat.next(owner).contains("has died"));
+        for (int i = 0; i < 2; i++) net.tfminecraft.companionpets.text.Texts.info(owner, "pet.died", "pet", "Toby");
+        assertNotNull(PlainChat.next(owner));
+        assertNotNull(PlainChat.next(owner), "Two pets with one name that die together are both reported");
     }
 
     @Test void neglectDeathSuppressesDropsBeforeAndAfterDurableDeletion() {

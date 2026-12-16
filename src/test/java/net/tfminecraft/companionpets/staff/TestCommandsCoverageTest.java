@@ -78,7 +78,8 @@ class TestCommandsCoverageTest {
             @Override public void playSound(Location at, Sound sound, float volume, float pitch) { sounds.add(sound); }
         };
         server.addWorld(world);
-        plugin = net.tfminecraft.companionpets.testutil.OwnershipFixture.plugin();
+        plugin = net.tfminecraft.companionpets.testutil.OwnershipFixture.plugin("CompanionPets");
+        net.tfminecraft.companionpets.text.Texts.load(plugin);
         staff = server.addPlayer("Staff"); staff.setOp(true);
         staff.teleport(new Location(world, 0, 64, 0));
         var yaml = new YamlConfiguration();

@@ -273,6 +273,8 @@ class PetsPluginLifecycleTest {
         Files.writeString(file("messages.yml"), "staff: [\n");
         assertTrue(reload().startsWith("[CompanionPets] Pets are up to date: "), "A broken file changes nothing");
         assertTrue(PlainChat.next(server.getConsoleSender()).contains("Some texts in messages.yml could not be used"));
+        Files.delete(file("messages.yml"));
+        assertTrue(reload().contains("Settings reloaded"), "Without the file the shipped texts are back, for the other tests too");
     }
 
     @Test void acceptedReloadClosesPetMenusClearsPromptsAndReconfiguresExistingBodies() throws Exception {
