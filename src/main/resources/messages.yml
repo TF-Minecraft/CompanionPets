@@ -1,6 +1,6 @@
 # Every text CompanionPets shows. A key holds text, or any of type, text, channel, sound, prefix and subtitle.
 # Colours come from TLibs' message-style.yml: <text>, <val>, <accent>, <hint>, <success>, <error>, <warning>...
-# A text about a pet can use {pet} for its name and {he}, {He}, {him} and {his} for its pronouns.
+# A text about a pet writes its name as {pet} and its pronouns as {he}, {He}, {him} and {his}. Each text can use the placeholders it has here.
 # In a menu icon the first line is the name and the rest is the lore.
 # Names of pet types and custom tricks, and the floating text of custom tricks, are in config.yml.
 
