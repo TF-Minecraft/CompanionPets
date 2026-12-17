@@ -553,6 +553,16 @@ class PetTickerCoverageTest {
         pet.illness(Illness.SICK);
     }
 
+    @Test void aPetTooWeakToStandIsReportedInChatOnce() throws Exception {
+        neglect();
+        configure("care.death-on-neglect", false);
+        care(now, 60_000);
+        assertEquals(Illness.WEAKENED, pet.illness());
+        assertTrue(messages().contains("is too weak to stand"));
+        care(now + 60_000, 60_000);
+        assertFalse(messages().contains("is too weak to stand"));
+    }
+
     @Test void favoriteToyReplacementNotifiesAndCarriedToysReturnOnlyWhenTheOwnerIsNear() throws Exception {
         pet.favoriteToy("SNOWBALL");
         pet.carriedToy("STICK");
