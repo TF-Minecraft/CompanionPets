@@ -33,6 +33,7 @@ import net.tfminecraft.companionpets.text.Names;
 import net.tfminecraft.companionpets.visual.IdleVisual;
 import net.tfminecraft.companionpets.visual.PetVisual;
 import net.tfminecraft.companionpets.visual.PetVisualTicker;
+import net.tfminecraft.companionpets.text.Texts;
 
 public class PetsPlugin extends JavaPlugin {
     private static final java.util.Map<String, String> TEST_COMMANDS = java.util.Map.of(
@@ -59,6 +60,7 @@ public class PetsPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        Texts.load(this);
         final CompanionConfig config;
         try {
             config = CompanionConfig.load(this);
@@ -181,10 +183,10 @@ public class PetsPlugin extends JavaPlugin {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!staffAccess(sender)) { sender.sendMessage("CompanionPets commands are for staff only."); return true; }
+        if (!staffAccess(sender)) { Texts.error(sender, "staff.no-permission"); return true; }
         if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
-            if (args.length != 1) { sender.sendMessage("Usage: /companionpets reload"); return true; }
-            if (!sender.hasPermission("companionpets.reload")) sender.sendMessage("You do not have permission to reload CompanionPets.");
+            if (args.length != 1) { Texts.staff(sender, "staff.usage.reload"); return true; }
+            if (!sender.hasPermission("companionpets.reload")) Texts.staff(sender, "staff.no-permission-action", "action", "reload");
             else reloadSettings(sender);
             return true;
         }
@@ -196,19 +198,9 @@ public class PetsPlugin extends JavaPlugin {
             }
             if (net.tfminecraft.companionpets.staff.StaffCommands.ACTIONS.contains(action)) return staff.execute(sender, args);
         }
-        sender.sendMessage("CompanionPets staff commands:");
+        Texts.list(sender, "staff.help.header");
         for (String available : onTabComplete(sender, command, label, new String[]{""})) {
-            String example = switch (available) {
-                case "reload" -> "reload - reload configuration";
-                case "moment" -> "moment <affection|bark|mischief|dig|belly|greeting> - look at your pet";
-                case "testpet" -> "testpet <type> [name] - spawn a pet with all compatible tricks learned";
-                case "list" -> "list <player> [pet name] - their pets and read-only pet details";
-                case "find" -> "find <player> [pet name] - show pet locations";
-                case "create" -> "create <player> type=<type> name=<name> [tricks=all] [hunger=100 ...] - create in Pet House";
-                case "egg" -> "egg <type|all> [player] [amount] - give configured eggs";
-                default -> available;
-            };
-            sender.sendMessage("/companionpets " + example);
+            Texts.list(sender, "staff.help." + available);
         }
         return true;
     }
@@ -231,16 +223,16 @@ public class PetsPlugin extends JavaPlugin {
             next = CompanionConfig.load(this, yaml);
         } catch (IOException | InvalidConfigurationException | RuntimeException ex) {
             getLogger().log(Level.WARNING, "Could not reload CompanionPets config.yml", ex);
-            sender.sendMessage("CompanionPets config.yml could not be loaded. See the server log; the previous settings remain active.");
+            Texts.staff(sender, "staff.reload.unreadable");
             return;
         }
         if (next.types().isEmpty()) {
-            sender.sendMessage("No valid pet types found. The previous settings remain active.");
+            Texts.staff(sender, "staff.reload.no-types");
             return;
         }
         for (var pet : store.all()) {
             if (runtime.config().type(pet.typeId()) != null && next.type(pet.typeId()) == null) {
-                sender.sendMessage("Pet type '" + pet.typeId() + "' is still used by saved pets. The previous settings remain active.");
+                Texts.staff(sender, "staff.reload.type-in-use", "type", pet.typeId());
                 return;
             }
         }
@@ -248,7 +240,7 @@ public class PetsPlugin extends JavaPlugin {
             reloadConfig();
         } catch (RuntimeException ex) {
             getLogger().log(Level.WARNING, "Could not activate CompanionPets config.yml", ex);
-            sender.sendMessage("CompanionPets config.yml could not be activated. The previous settings remain active.");
+            Texts.staff(sender, "staff.reload.failed");
             return;
         }
         for (var player : Bukkit.getOnlinePlayers()) {
@@ -261,11 +253,13 @@ public class PetsPlugin extends JavaPlugin {
         visual.close();
         net.tfminecraft.companionpets.item.ItemBridge.clearCache();
         runtime.config(next);
+        Texts.reload();
         Bukkit.getScheduler().runTaskLater(this, this::validateProviders, 1L);
         for (var world : Bukkit.getWorlds()) {
             for (Entity entity : world.getEntities()) actions.reattach(entity);
         }
-        sender.sendMessage("CompanionPets settings reloaded (" + next.types().size() + " pet types). Active models have been refreshed.");
+        Texts.staff(sender, "staff.reload.done", "count", next.types().size());
+        if (Texts.hasProblems()) Texts.staff(sender, "staff.reload.problems");
         getLogger().info("CompanionPets config reloaded (" + next.types().size() + " pet types)");
     }
 

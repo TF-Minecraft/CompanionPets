@@ -1,0 +1,448 @@
+# Every text CompanionPets shows. A key holds text, or any of type, text, channel, sound, prefix and subtitle.
+# Colours come from TLibs' message-style.yml: <text>, <val>, <accent>, <hint>, <success>, <error>, <warning>...
+# A text about a pet writes its name as {pet} and its pronouns as {he}, {He}, {him} and {his}. Each text can use the placeholders it has here.
+# In a menu icon the first line is the name and the rest is the lore.
+# Names of pet types and custom tricks, and the floating text of custom tricks, are in config.yml.
+
+# Above the hotbar.
+notice:
+  # Refusals
+  no-character-hatch: { type: denied, text: "<text>You need <denied>an active character</denied> to hatch a pet" }
+  no-character-house: { type: denied, text: "<text>You need <denied>an active character</denied> to place a Pet House" }
+  too-many-pets: { type: denied, text: "<text>You already have <denied>as many pets as you can care for" }
+  too-many-out: { type: denied, text: "<text>You already have <denied>as many pets out</denied> as you can look after" }
+  house-not-yours: { type: denied, text: "<text>This Pet House belongs to <denied>someone else" }
+  house-no-room: { type: denied, text: "<text>There <denied>isn't enough room</denied> for a Pet House there" }
+  trick-unavailable: { type: denied, text: "<text>That trick is <denied>not available</denied> for <accent>{pet}" }
+  no-tricks: { type: denied, text: "<accent>{pet}</accent> <text>has <denied>no available tricks</denied> to learn" }
+  unknown-word: { type: denied, text: "<accent>{pet}</accent> <text>has <denied>not learned</denied> that word" }
+  cannot-train-unwell: { type: denied, text: "<accent>{pet}</accent> <text>can't train right now: {he} is <denied>too unwell</denied> to focus" }
+  cannot-train-tired: { type: denied, text: "<accent>{pet}</accent> <text>can't train right now: {he} is <denied>too tired</denied> to focus. Let {him} rest" }
+  cannot-train-hungry: { type: denied, text: "<accent>{pet}</accent> <text>can't train right now: {he} is <denied>too hungry</denied> to focus. Feed {him} first" }
+
+  # Orders
+  house-placed: { channel: action_bar, text: "Pet House placed. Right-click it to look after your pets" }
+  follows: { channel: action_bar, text: "<accent>{pet}</accent> will follow you again (unless food, rest or health prevents it)" }
+  cannot-follow: { channel: action_bar, text: "<accent>{pet}</accent> heard you but needs food, rest, or care before following." }
+  resting: { channel: action_bar, text: "<accent>{pet}</accent> is resting. Tell {him} to <accent>follow" }
+  heard-name: { channel: action_bar, text: "<accent>{pet}</accent> heard its name. You can say <accent>\"{pet} <command>\"" }
+  calming: { type: progress, text: "<busy>Calming</busy> <accent>{pet}</accent>... <val>{count}</val>/<val>{needed}</val> (right-click again)" }
+  calmed: { channel: action_bar, text: "<accent>{pet}</accent> has calmed down" }
+
+  # Care
+  eats: { channel: action_bar, text: "<accent>{pet}</accent> eats happily" }
+  ate-treat: { channel: action_bar, text: "<accent>{pet}</accent> was too hungry to train, so {he} ate the treat. Keep feeding {him} before training" }
+  overfed: { channel: action_bar, text: "<accent>{pet}</accent> ate too much. {He} feels awful" }
+  treated: { channel: action_bar, text: "<accent>{pet}</accent> is already starting to feel better" }
+  brushed: { channel: action_bar, text: "<accent>{pet}</accent>'s coat is clean and shiny again" }
+  toy-hint: { channel: action_bar, text: "Throw it into the air for nearby pets to chase" }
+  misses-owner: { channel: action_bar, text: "<accent>{pet}</accent> whines and looks around for {his} owner" }
+  worn-out: { channel: action_bar, text: "<accent>{pet}</accent> leans into your hand, worn out from training. Let {him} rest a while" }
+  struck: { channel: action_bar, text: "<accent>{pet}</accent> yelps and flinches" }
+  lies-down: { channel: action_bar, text: "<accent>{pet}</accent> lies down to rest" }
+  wakes-up: { channel: action_bar, text: "<accent>{pet}</accent> wakes up, fully rested" }
+  unwell: { channel: action_bar, text: "<accent>{pet}</accent> seems a little under the weather" }
+  petted:
+    wolf: { channel: action_bar, text: "You pet <accent>{pet}</accent>. {He} wags {his} tail happily" }
+    wolf-devoted: { channel: action_bar, text: "You pet <accent>{pet}</accent>. {He} rolls over for belly rubs, tail wagging wildly" }
+    cat: { channel: action_bar, text: "You pet <accent>{pet}</accent>. {He} purrs and rubs against your hand" }
+    cat-devoted: { channel: action_bar, text: "You pet <accent>{pet}</accent>. {He} purrs loudly and headbutts your hand" }
+    fox: { channel: action_bar, text: "You pet <accent>{pet}</accent>. {He} nuzzles your hand with a happy chirp" }
+    fox-devoted: { channel: action_bar, text: "You pet <accent>{pet}</accent>. {He} yips with joy and nuzzles into your hand" }
+    other: { channel: action_bar, text: "You pet <accent>{pet}</accent>. {He} leans happily into your hand" }
+  # A need that just ran low.
+  low:
+    hunger: { channel: action_bar, text: "<accent>{pet}</accent>'s stomach is rumbling" }
+    mood: { channel: action_bar, text: "<accent>{pet}</accent> is craving some attention" }
+    energy: { channel: action_bar, text: "<accent>{pet}</accent> is worn out. Let {him} sit or lie down to rest" }
+    cleanliness: { channel: action_bar, text: "<accent>{pet}</accent> could really use a good brushing" }
+    health: { channel: action_bar, text: "<accent>{pet}</accent> isn't looking well" }
+  # Right-clicking a pet with an empty hand.
+  check:
+    hunger: { channel: action_bar, text: "<accent>{pet}</accent> sniffs your empty hand, hoping for food" }
+    hunger-critical: { channel: action_bar, text: "<accent>{pet}</accent>'s stomach growls loudly. {He} is starving" }
+    mood: { channel: action_bar, text: "<accent>{pet}</accent> barely reacts. {He} is bored and wants to play" }
+    mood-critical: { channel: action_bar, text: "<accent>{pet}</accent> looks miserable. {He} needs some fun and attention" }
+    energy: { channel: action_bar, text: "<accent>{pet}</accent> yawns and can barely keep {his} eyes open" }
+    energy-critical: { channel: action_bar, text: "<accent>{pet}</accent> is exhausted and can barely stand" }
+    cleanliness: { channel: action_bar, text: "<accent>{pet}</accent>'s coat is getting matted. A brush would help" }
+    cleanliness-critical: { channel: action_bar, text: "<accent>{pet}</accent> is filthy and itchy. {He} badly needs a brush" }
+    health: { channel: action_bar, text: "<accent>{pet}</accent> doesn't look well" }
+    health-critical: { channel: action_bar, text: "<accent>{pet}</accent> doesn't look well" }
+    unwell: { channel: action_bar, text: "<accent>{pet}</accent> feels warm and sluggish. Look after {his} needs and {he}'ll perk up. A little attention still cheers {him} up" }
+    sick: { channel: action_bar, text: "<accent>{pet}</accent> whimpers weakly. {He} is sick and needs <val>{medicine}</val>. A little attention still cheers {him} up" }
+    weakened: { channel: action_bar, text: "<accent>{pet}</accent> is too weak to stand. {He} needs <val>{medicine}</val> and care right away. A little attention still cheers {him} up" }
+
+  # What pets do by themselves
+  recognizes: { channel: action_bar, text: "<accent>{pet}</accent> recognizes you" }
+  notices-return: { channel: action_bar, text: "<accent>{pet}</accent> notices you've returned" }
+  happy-to-see: { channel: action_bar, text: "<accent>{pet}</accent> is happy to see you!" }
+  belly-ready: { channel: action_bar, text: "<accent>{pet}</accent> rolls onto its back. Right-click to scratch its belly" }
+  belly-scratch: { channel: action_bar, text: "You scratch <accent>{pet}</accent>'s belly" }
+  wants-attention: { channel: action_bar, text: "<accent>{pet}</accent> whimpers and looks at you, asking for a little attention" }
+  digs: { channel: action_bar, text: "<accent>{pet}</accent> starts digging for something" }
+  gift: { channel: action_bar, text: "<accent>{pet}</accent> brought you a <val>{item}" }
+  protests: { channel: action_bar, text: "<accent>{pet}</accent> suddenly protests at something nearby, then settles down" }
+  mischief: { channel: action_bar, text: "<accent>{pet}</accent> got mischievous and pulled up a plant" }
+  barking: { channel: action_bar, text: "<accent>{pet}</accent> and <accent>{other}</accent> are barking. Right-click repeatedly to calm them" }
+
+  # Training
+  training: { channel: action_bar, text: "Look at <accent>{pet}</accent> and say a command" }
+  not-training: { channel: action_bar, text: "<accent>{pet}</accent> isn't training right now. Hold <val>{treat}</val> and right-click {him} to start" }
+  practice: { channel: action_bar, text: "Say <accent>“{word}”</accent> again to practice <val>{trick}" }
+  bored: { channel: action_bar, text: "<accent>{pet}</accent> has stopped listening. Give {him} a last treat" }
+  already-knows: { channel: action_bar, text: "<accent>{pet}</accent> already knows <val>{trick}</val>. No practice needed" }
+  reward-now: { channel: action_bar, text: "<ready>Reward {him} now!</ready> Right-click <accent>{pet}</accent> with <val>{treat}" }
+  reward-now-last: { channel: action_bar, text: "<ready>Reward {him} now!</ready> Right-click <accent>{pet}</accent> with <val>{treat}</val> · last try before a break" }
+  encourage: { channel: action_bar, text: "A treat now encourages {him} a little, or say <accent>“{word}”</accent> again" }
+  encourage-last: { channel: action_bar, text: "Last try before a break. A treat now still helps a little" }
+  missed-reward: { channel: action_bar, text: "You missed the moment to reward <accent>{pet}</accent>. Say <accent>“{word}”</accent> again" }
+  rest-long: { channel: action_bar, text: "<accent>{pet}</accent> needs a good rest before training again" }
+  rest-half: { channel: action_bar, text: "<accent>{pet}</accent> is still resting after training" }
+  rest-soon: { channel: action_bar, text: "<accent>{pet}</accent> is almost ready to train again" }
+  trained: { channel: action_bar, text: "<val>{trick}</val> {progress}  Say <accent>“{word}”</accent> again to keep practicing" }
+  not-linked: { channel: action_bar, text: "<accent>“{word}”</accent> wasn't linked to a trick. Say it again to choose one" }
+
+  # A pet doing a trick.
+  performs:
+    sit: { channel: action_bar, text: "<accent>{pet}</accent> sits down and looks up at you" }
+    follow: { channel: action_bar, text: "<accent>{pet}</accent> gets up and follows you" }
+    come: { channel: action_bar, text: "<accent>{pet}</accent> comes to you, then resumes {his} previous posture" }
+    stay: { channel: action_bar, text: "<accent>{pet}</accent> stands still, watching you" }
+    speak: { channel: action_bar, text: "<accent>{pet}</accent> speaks up proudly" }
+    jump: { channel: action_bar, text: "<accent>{pet}</accent> leaps into the air" }
+    spin: { channel: action_bar, text: "<accent>{pet}</accent> chases {his} own tail in a circle" }
+    lay: { channel: action_bar, text: "<accent>{pet}</accent> lies down" }
+    paw: { channel: action_bar, text: "<accent>{pet}</accent> lifts a paw and gives it to you" }
+    custom: { channel: action_bar, text: "<accent>{pet}</accent> performs <val>{trick}" }
+
+# Hatching an egg, answered in chat.
+hatch:
+  not-allowed: { sound: none, text: "You don't know how to hatch this egg" }
+  not-allowed-any-more: { sound: none, text: "You don't know how to hatch this egg. Your egg is safe." }
+  choose-sex: "Will your new <accent>{species}</accent> be a boy or a girl? Type <accent>\"male\"</accent> or <accent>\"female\"</accent>, or <accent>\"cancel\"</accent> to keep the egg."
+  name: "Your new <accent>{species}</accent> is a {kid}! What will you call {him}? Type a name in chat, or <accent>\"cancel\"</accent> to keep the egg."
+  name-chosen-sex: "A {kid}! What will you call {him}? Type a name in chat, or <accent>\"cancel\"</accent> to keep the egg."
+  sex-again: "Type <accent>\"male\"</accent> or <accent>\"female\"</accent>, or <accent>\"cancel\"</accent> to keep the egg."
+  confirm: "Name {him} <accent>{pet}</accent>? Type <accent>\"yes\"</accent> to confirm or <accent>\"no\"</accent> to cancel."
+  cancelled: "Hatching cancelled. Your egg is safe."
+  expired: "You took too long to answer. Your egg is safe."
+  egg-gone: { sound: none, text: "The egg left your hand, so nothing hatched. Use it again to start over." }
+  too-many-pets: { sound: none, text: "You already have as many pets as you can care for" }
+  too-many-out: { sound: none, text: "You already have as many pets out as you can look after" }
+  done: "<accent>{pet}</accent> has hatched! Welcome to the family."
+  knows: "Already learned: <val>{tricks}</val>. Open the Tricks page to see the command words."
+  no-room: "There was no room out here, so <accent>{pet}</accent> is waiting for you in the Pet House."
+
+# Naming a pet, also while hatching it, and letting one go for good.
+rename:
+  ask: "Type a new name for <accent>{pet}</accent> in chat, or <accent>\"cancel\"</accent> to keep it."
+  empty: "That name is empty. Try another one, or type <accent>\"cancel\"</accent>."
+  confirm: "Rename <accent>{pet}</accent> to <accent>{name}</accent>? Type <accent>\"yes\"</accent> to confirm or <accent>\"no\"</accent> to cancel."
+  confirm-again: "Type <accent>\"yes\"</accent> to confirm or <accent>\"no\"</accent> to cancel."
+  kept: "<accent>{pet}</accent> keeps {his} name."
+  done: "From now on, your pet answers to <accent>{pet}</accent>."
+release:
+  confirm: "Release <accent>{pet}</accent> forever? Type <accent>\"yes\"</accent> to confirm, or <accent>\"no\"</accent> to cancel."
+  confirm-again: "Type <accent>\"yes\"</accent> to release <accent>{pet}</accent> forever, or <accent>\"no\"</accent> to cancel."
+  gone-already: { sound: none, text: "That pet is no longer available to release." }
+  expired: "<accent>{pet}</accent> is safe. The release confirmation expired."
+  kept: "<accent>{pet}</accent> stays with you."
+  not-saved: { sound: none, text: "Could not save the release. Your pet is still with you; contact an administrator." }
+  done: "<accent>{pet}</accent> is gone. {He} is no longer with you"
+
+# News about a pet, in chat.
+pet:
+  held: "This pet is waiting for reviewed ownership or recovery"
+  sick: "<accent>{pet}</accent> is sick and needs medicine"
+  weakened: "<accent>{pet}</accent> is too weak to stand"
+  died: "<accent>{pet}</accent> <error>has died"
+  died-uncared: "<accent>{pet}</accent> <error>grew too weak without care and has passed away."
+  favorite-toy: "<accent>{pet}</accent> has a new favorite toy: the <val>{toy}</val>."
+  same-name: { sound: none, text: "More than one nearby pet matches that name. Look at the intended pet and say its learned word." }
+  # Bringing a pet out of the Pet House, while its menu is open.
+  too-many-out: { sound: none, text: "You already have as many pets out as you can look after" }
+  not-configured: { sound: none, text: "<accent>{pet}</accent> can't come out: this kind of pet is not configured on this server" }
+  no-room: { sound: none, text: "There's no room here for <accent>{pet}</accent> to come out" }
+
+training:
+  started: "Training <accent>{pet}</accent>. Look at {him} and say a command in chat.{practicing}"
+  practicing: " Still practicing: <val>{words}</val>."
+  new-word: "<accent>{pet}</accent> tilts {his} head at <accent>“{word}”</accent>. Pick what it means"
+  trick-unavailable: { sound: none, text: "That trick is not available for <accent>{pet}" }
+  linked-known: "<accent>“{word}”</accent> is now another way to ask <accent>{pet}</accent> to <val>{trick}</val>. {He} already knows this trick."
+  linked: "<accent>“{word}”</accent> now means <val>{trick}</val> for <accent>{pet}</accent>. {He} doesn't know it yet, so keep practicing."
+  catching-on: "<accent>{pet}</accent> is catching on to <val>{trick}</val>! From now on {he} gets it right more often, and every success you reward counts a lot more."
+  learned: "<accent>{pet}</accent> has learned <val>{trick}</val>! Say <accent>“{word}”</accent> any time and {he}'ll do it, no treats needed."
+  over: "Training with <accent>{pet}</accent> is over: {reason}."
+  your-pet: "your pet"
+  # Reasons in "Training with ... is over".
+  end:
+    in-house: "your pet went back to the Pet House"
+    not-configured: "your pet type is no longer configured"
+    treat-away: "you put the {treat} away"
+    treat-gone: "you ran out of {treat}"
+    too-far: "you walked too far from {him}"
+    other-pet: "you started training another pet"
+    break: "{he} needs a break. Let {him} rest for a while before training again"
+    unwell: "{he} is too unwell to focus"
+    tired: "{he} is too tired to focus. Let {him} rest"
+    hungry: "{he} is too hungry to focus. Feed {him} first"
+  tip:
+    start: "Any word works. If <accent>{pet}</accent> doesn't know it yet, you'll pick which trick it means. Keep holding the <val>{treat}</val> and stay close, or the session ends."
+    practice: "Say <accent>“{word}”</accent> while looking at <accent>{pet}</accent> and reward each try with <val>{treat}</val> right away. Early tries are clumsy, but once {he} catches on, rewarded successes teach much faster."
+    break: "Pets can only focus for a few tries at a time. Progress is kept, so come back after the break."
+
+# Floating text above a pet, seen by everyone nearby.
+label:
+  sleeping: "Sleeping"
+  resting: "Resting…"
+  linked: "<val>“{word}” → {trick}"
+  success: "<success>Nailed it! Quick, give a treat"
+  almost: "<warning>Almost got it…"
+  not-yet: "Doesn't get it yet"
+  too-tired: "<error>{pet} is too tired to keep going"
+  distracted: "<error>{pet} is too distracted to listen"
+  learned: "<accent>✦ Learned {trick}! ✦"
+  catching-on: "<working>Catching on to {trick}</working>  {progress}"
+  good-job: "<success>Good job! {trick}</success>  {progress}"
+  closer: "<warning>A little closer {trick}</warning>  {progress}"
+  # The fallback-text of a custom trick in config.yml.
+  gesture: "<val>{gesture}"
+
+# Words that go into other texts.
+word:
+  female: { name: "Female", kid: "girl", he: "she", him: "her", his: "her" }
+  male: { name: "Male", kid: "boy", he: "he", him: "him", his: "his" }
+  quoted: "“{word}”"
+  comma: ", "
+  or: " or "
+  a-treat: "a treat"
+  treats: "treats"
+  food: "food"
+  medicine: "medicine"
+  brushes: "a cleaning item"
+age:
+  unknown: "Unknown"
+  newborn: "Newborn"
+  minute: "{count} minute"
+  minutes: "{count} minutes"
+  hour: "{count} hour"
+  hours: "{count} hours"
+  day: "{count} day"
+  days: "{count} days"
+  and: "{long} and {short}"
+need:
+  hunger: { name: "Hunger", good: "Well fed", low: "Peckish", critical: "Starving" }
+  mood: { name: "Mood", good: "Cheerful", low: "Restless", critical: "Miserable" }
+  energy: { name: "Energy", good: "Full of energy", low: "Tired", critical: "Exhausted" }
+  cleanliness: { name: "Cleanliness", good: "Spotless", low: "Scruffy", critical: "Filthy" }
+  health: { name: "Health", good: "Healthy", low: "Weak", critical: "In danger" }
+bond:
+  wary: "Wary"
+  friendly: "Friendly"
+  loyal: "Loyal"
+  devoted: "Devoted"
+personality:
+  friendly: "<val>Friendly</val>\nEnjoys meeting other pets"
+  playful: "<val>Playful</val>\nOften wants to chase and play"
+  shy: "<val>Shy</val>\nNeeds time before approaching strangers"
+  territorial: "<val>Territorial</val>\nGuards personal space"
+  grumpy: "<val>Grumpy</val>\nQuick to complain when crowded"
+# The built-in tricks. Custom tricks have their name in config.yml.
+trick:
+  sit: { name: "Sit", does: "Sits down and rests" }
+  follow: { name: "Follow", does: "Wakes up and follows you again" }
+  come: { name: "Come", does: "Comes to you, then resumes its pose" }
+  stay: { name: "Stay", does: "Stands still until you say follow" }
+  speak: { name: "Speak", does: "Barks, meows or yips on cue" }
+  jump: { name: "Jump", does: "Leaps up into the air" }
+  spin: { name: "Spin", does: "Twirls around in a circle" }
+  lay: { name: "Lay", does: "Lies down awake and rests" }
+  paw: { name: "Shake Paw", does: "Gives you a paw" }
+  custom: { does: "Performs a learned gesture" }
+
+menu:
+  next: "{next} <sep>·</sep> <val>{page}</val>/<val>{pages}</val>\nLeft-click: next page\nRight-click: previous page"
+  back-to-house: "Return to the Pet House list"
+  back-to-pet: "Return to {pet}"
+  # Bars and the state beside them.
+  bar:
+    good: "<success>{full}</success><sep>{empty}"
+    low: "<warning>{full}</warning><sep>{empty}"
+    critical: "<error>{full}</error><sep>{empty}"
+    bond: "<accent>{full}</accent><sep>{empty}"
+    training: "<working>{full}</working><sep>{empty}"
+  state:
+    good: "<success>{state}"
+    low: "<warning>{state}"
+    critical: "<error>{state}"
+  house:
+    title: "<accent>Pet House"
+    pet: "<accent>{pet}</accent>\n{sex} {species}"
+    resting: "<muted>Resting in the Pet House"
+    outside: "<success>Out and about"
+    open: "Energy {bar}\n\n<hint>Click to open"
+  care:
+    title: "<accent>{pet}"
+    species: "<val>{species}</val>\nSpecies"
+    sex: "<val>Sex</val>\n{sex}"
+    name: "<accent>{pet}</accent>\n{condition}\n"
+    rename: "<muted>Rename {him} from your Pet House"
+    age: "<val>Age</val>\n{age}"
+    need: "<val>{need}</val>\n{bar}\n{state}"
+    healthy: "● Happy and healthy"
+    needs-care: "● Needs care: {state}"
+    ill: "<error>● {illness}"
+    feed: "\n<muted>Feed {him}:\n {foods}"
+    cheer: "\n<muted>Throw a toy, or pet {him} by hand\n<muted>Treats:</muted> {treats}"
+    rest: "\n<muted>Rests while sitting or lying down\n<muted>{He} lies down when exhausted"
+    brush: "\n<muted>Brush {him} with:\n {brushes}"
+    recovers: "<muted>Recovers over time while:\n<muted> Food and cleanliness >= 25\n<muted> Energy >= 25, or resting\n<muted> (low mood is OK)"
+    illness: "<error>{illness}"
+    unwell: "{pet} seems a little under the weather"
+    sick: "{pet} is sick and needs medicine"
+    weakened: "{pet} is too weak to stand"
+    medicine: "\n<muted>Medicine gives a health boost:\n {medicines}"
+    restore: "\n<muted>Food and brushing restore health"
+    tricks: "<accent>Tricks</accent>\nSee what {pet} has learned"
+    bring-out: "<accent>Bring out</accent>\nBring {him} out beside you"
+    store: "<accent>Send to Pet House</accent>\nTake {him} out of the world\nBring {him} out again beside you\nfrom the Pet House"
+    stored: "In Pet House\n{pet} is already resting here"
+    release: "<error>Release forever</error>\n{pet} leaves for good and cannot come back"
+    bond: "<val>Bond</val>\n{bar}\n<accent>{state}</accent>\n\n<muted>Grows while you spend time together"
+    personality: "<val>Personality"
+    toy: "<val>Favorite Toy</val>\n{toy}"
+    no-toy: "<val>No favorite toy yet"
+  tricks:
+    title: "<accent>{pet}'s tricks"
+    choose: "<accent>Choose a trick"
+    none: "No available tricks"
+    name: "<val>{trick}</val>\n{does}\n"
+    name-learned: "<success>{trick}</success>\n{does}\n"
+    say: "Say <accent>{words}"
+    not-taught: "<muted>Not taught yet"
+    learned: "<success>Learned"
+    taught: "Taught as <accent>{words}</accent>  {progress}"
+    taught-learned: "Taught as <accent>{words}</accent>  <success>✔ Learned"
+    link: "\n<hint>Click to link “{word}”"
+
+staff:
+  no-permission: { sound: none, text: "You don't have permission to do that." }
+  no-permission-action: "You do not have permission to use {action}."
+  no-permission-tests: "You do not have permission to use these staff commands."
+  no-permission-menu: "You do not have permission: {permission}"
+  in-game-only: "This command can only be used in game."
+  invalid: "{reason}"
+  invalid-arguments: "Invalid command arguments."
+  audit-failed: "The staff audit could not be written. Check the server log."
+  help:
+    header: "<header>CompanionPets staff commands"
+    reload: "<bullet><accent>/companionpets reload</accent> - reload configuration"
+    moment: "<bullet><accent>/companionpets moment <affection|bark|mischief|dig|belly|greeting></accent> - look at your pet"
+    testpet: "<bullet><accent>/companionpets testpet <type> [name]</accent> - spawn a pet with all compatible tricks learned"
+    list: "<bullet><accent>/companionpets list <player> [pet name]</accent> - their pets and read-only pet details"
+    find: "<bullet><accent>/companionpets find <player> [pet name]</accent> - show pet locations"
+    create: "<bullet><accent>/companionpets create <player> type=<type> name=<name> [tricks=all] [hunger=100 ...]</accent> - create in Pet House"
+    egg: "<bullet><accent>/companionpets egg <type|all> [player] [amount]</accent> - give configured eggs"
+  usage:
+    any: { type: usage, text: "Use <accent>/companionpets</accent> to see the available staff commands." }
+    reload: { type: usage, text: "Usage: <accent>/companionpets reload" }
+    list: { type: usage, text: "Usage: <accent>/companionpets list <player> [pet name]</accent>. Use Tab to select a player." }
+    find: { type: usage, text: "Usage: <accent>/companionpets find <player> [pet name]</accent>. Example: <accent>/companionpets find Nowko Toby" }
+    create: { type: usage, text: "Usage: <accent>/companionpets create <player> type=<type> name=<name> [tricks=all|none|follow,sit] [hunger=100 ...]</accent>. Use Tab after each space or '='." }
+    egg: { type: usage, text: "Usage: <accent>/companionpets egg <type|all> [online-player] [1..64]" }
+    tests: { type: usage, text: "Use <accent>/companionpets testpet <type> [name]</accent> or <accent>/companionpets moment <kind></accent>." }
+    testpet: { type: usage, text: "Usage: <accent>/companionpets testpet <configured-type> [name]" }
+    moment: { type: usage, text: "Usage: <accent>/companionpets moment <affection|bark|mischief|dig|belly|greeting|pet-greeting></accent>, while looking at your pet." }
+  reload:
+    done: "Settings reloaded (<val>{count}</val> pet types). Active models have been refreshed."
+    problems: "<warning>Some texts in messages.yml could not be used. Check the server log."
+    unreadable: "config.yml could not be loaded. See the server log; the previous settings remain active."
+    no-types: "No valid pet types found. The previous settings remain active."
+    type-in-use: "Pet type '{type}' is still used by saved pets. The previous settings remain active."
+    failed: "config.yml could not be activated. The previous settings remain active."
+  list:
+    owner-unknown: "Unknown or ambiguous character '{name}'. Specify a known character UUID or unique living character name."
+    unassigned: "Unassigned or held pet records: <val>{count}"
+    record: "{record}"
+    header: "Pets belonging to <accent>{owner}</accent>:"
+    pet: "<accent>{pet}</accent> ({type}) - {place}"
+    in-house: "in Pet House"
+    outside: "outside"
+    held-pet: "Pet {pet} [{id}] needs reviewed ownership"
+    held-house: "Pet House {place} needs reviewed ownership"
+    no-pet: "No pet named '{name}' belongs to {owner}. Use /companionpets list {owner}."
+    several: "Several pets have that name. Open /companionpets list {owner} and select the pet there."
+  info:
+    pet: "<accent>{pet}</accent> ({type}), owner: <val>{owner}"
+    state: "State: <val>{place}</val>; order: <val>{order}</val>; illness: <val>{illness}"
+    needs: "Needs: <val>{needs}"
+    tricks: "Tricks: <val>{words}"
+  find:
+    none: "No matching pets. Use <accent>/companionpets list {owner}</accent>."
+    result: "{result}"
+    pet: "{pet} ({type}): {status}"
+    in-house-with-body: "in Pet House; unexpected loaded body"
+    loaded: "loaded body: {place}"
+    duplicates: "duplicate bodies ({count}): {place}"
+    no-world: "saved world unavailable; last known: {place}"
+    missing: "body missing in loaded chunk; last known: {place}"
+    not-loaded: "body not loaded; last known: {place}"
+    deleted: "Unregistered pet {pet} [deleted identity]: {place}"
+    unregistered: "Unregistered pet {pet} [no saved record]: {place}"
+  create:
+    unavailable: "Pet persistence is unavailable; creation refused."
+    dead: "Creation requires a living character."
+    no-account: "The character owner is unavailable."
+    too-many: "The player already has the maximum number of pets."
+    not-saved: "Creation could not be saved; no body was spawned. Check the server log."
+    done: "Created <accent>{pet}</accent> ({type}) in <accent>{owner}</accent>'s Pet House."
+    choose-type: "Choose the pet type with type=<type>. Example: /companionpets create {owner} type=beagle name=Toby"
+    unknown-type: "Unknown configured pet type: {type}. Use Tab after type=."
+    add-name: "Add name=<pet name>. Example: name=Toby"
+    sex: "sex must be male or female."
+    personality: "personality must be friendly, playful, shy, territorial or grumpy."
+    trick: "Unavailable trick for {type}: {trick}"
+    empty-word: "A trick word cannot be empty."
+    word-used: "Word already assigned to another trick: {word}"
+    parameter: "Expected parameter=value: {value}. {usage}"
+    unknown-parameter: "Unknown creation parameter: {name}"
+    add-value: "Add a value after {name}=."
+    repeated: "Repeated creation parameter: {name}"
+    not-a-number: "{name} must be a number."
+    range: "{name} must be between 0 and {max}."
+  egg:
+    no-player: "Specify an online player; a staff player can omit the name to receive the eggs."
+    amount: "Egg amount must be between 1 and 64."
+    unknown-type: "Unknown configured pet type: {type}"
+    unavailable: "Egg unavailable for {type}; check its provider and ID."
+    no-mmoitems: "The MMOItems give command is unavailable."
+    failed: "Egg delivery failed for {type}. Already delivered <val>{count}</val> types; check the server log."
+    done: "Gave <val>{amount}</val> egg(s) for <val>{count}</val> configured type(s) to <accent>{player}</accent>."
+  # Pets and moments spawned for a test.
+  test:
+    look-first: "Look at one of your pets first."
+    look-outside: "Look at one of your pets that is outside the Pet House first."
+    pet-greeting: "Bring another awake, following pet within five blocks, with both owners nearby. Pet greetings must be enabled; finish playing or training first."
+    greeting: "Greeting must be enabled for this pet and needs you nearby on land. Finish playing or training first; sit, lay and stay are allowed. Tired or ill pets greet quietly."
+    not-following: "{pet} must be awake, standing, and following you for a moment."
+    mischief: "No small plant is nearby, or the world has mobGriefing disabled. Place grass, a fern, or a flower beside the pet and try again."
+    bark: "The pet could not find anything nearby to react to."
+    dig: "This pet cannot dig right now. Check that digging is enabled and that it is not carrying a toy."
+    belly: "Belly rub must be enabled and needs a healthy pet on land with lie_back, belly_up, and get_up clips. Finish other actions first."
+    other: "Choose affection, bark, mischief, dig, or belly."
+    unknown-type: "Unknown pet type: {type}. Configured types: <val>{types}"
+    too-many-pets: "You already have as many pets as you can care for"
+    too-many-out: "You have reached the active pet limit. Send one to the Pet House first."
+    no-character: "You need an active character to create a pet."
+    no-body: "Could not spawn the pet of type {type}."
+    not-saved: "The pet could not be saved. Check the server log."
+    spawned: "<accent>{pet}</accent> ({type}) spawned with every compatible trick learned."
+    words: "Look at the pet and say a trick word, or say its name and word: <val>{words}"
+  menu:
+    list: "<accent>Pets: {owner}"
+    pet: "<accent>{pet}</accent>\nOwner: <val>{owner}</val>\nType: <val>{type}</val>\n{place}\n<hint>Click to view this pet"
+    in-house: "In Pet House"
+    outside: "Outside"
+    back: "Return to this player's pets"

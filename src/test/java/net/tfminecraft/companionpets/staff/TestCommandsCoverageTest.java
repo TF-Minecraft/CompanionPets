@@ -19,6 +19,7 @@ import net.tfminecraft.companionpets.session.Sessions;
 import net.tfminecraft.companionpets.store.PetStore;
 import net.tfminecraft.companionpets.testutil.GoalServerMock;
 import net.tfminecraft.companionpets.testutil.CollisionWorldMock;
+import net.tfminecraft.companionpets.testutil.PlainChat;
 import net.tfminecraft.companionpets.visual.IdleVisual;
 import org.bukkit.*;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -77,7 +78,8 @@ class TestCommandsCoverageTest {
             @Override public void playSound(Location at, Sound sound, float volume, float pitch) { sounds.add(sound); }
         };
         server.addWorld(world);
-        plugin = net.tfminecraft.companionpets.testutil.OwnershipFixture.plugin();
+        plugin = net.tfminecraft.companionpets.testutil.OwnershipFixture.plugin("CompanionPets");
+        net.tfminecraft.companionpets.text.Texts.load(plugin);
         staff = server.addPlayer("Staff"); staff.setOp(true);
         staff.teleport(new Location(world, 0, 64, 0));
         var yaml = new YamlConfiguration();
@@ -128,16 +130,16 @@ class TestCommandsCoverageTest {
         assertTrue(audit().contains("action: spawn-learned-requested"));
         assertTrue(audit().contains("action: spawn-learned\n"));
         assertTrue(audit().contains(spawned.id().toString())); assertFalse(audit().contains(existing.id().toString()));
-        assertTrue(staff.nextMessage().contains("Toby Junior (wolf) spawned with every compatible trick learned."));
+        assertTrue(PlainChat.next(staff).contains("Toby Junior (wolf) spawned with every compatible trick learned."));
     }
 
     @Test void defaultSpawnNameUsesTheTypeAndQuotaFailureHasNoSuccessAudit() throws Exception {
         execute("spawn", "wolf");
         assertEquals(List.of("Existing", "wolf"), runtime.store().of(staff.getUniqueId()).stream().map(Pet::name).sorted().toList());
-        while (staff.nextMessage() != null) { }
+        while (PlainChat.next(staff) != null) { }
         String successfulAudit = audit();
         execute("spawn", "wolf", "OneTooMany");
-        assertTrue(staff.nextMessage().contains("active pet limit"));
+        assertTrue(PlainChat.next(staff).contains("active pet limit"));
         assertEquals(2, runtime.store().all().size());
         assertTrue(audit().substring(successfulAudit.length()).contains("spawn-learned-requested"));
         assertFalse(audit().substring(successfulAudit.length()).contains("action: spawn-learned\n"));
@@ -145,7 +147,7 @@ class TestCommandsCoverageTest {
 
     @Test void unknownSpawnTypeIsExplainedWithoutMutatingExistingPets() throws Exception {
         execute("spawn", "missing");
-        assertTrue(staff.nextMessage().contains("Unknown pet type: missing"));
+        assertTrue(PlainChat.next(staff).contains("Unknown pet type: missing"));
         assertEquals(List.of(existing), runtime.store().all());
         assertTrue(existing.stored()); assertNull(existing.entityId());
         assertTrue(audit().contains("spawn-learned-requested"));
@@ -167,7 +169,7 @@ class TestCommandsCoverageTest {
     @Test void sittingPetRejectsMomentAndRecordsOnlyTheRequest() throws Exception {
         bringOut(existing); existing.order(PetOrder.SIT);
         execute("moment", "affection");
-        assertTrue(staff.nextMessage().contains("awake, standing, and following"));
+        assertTrue(PlainChat.next(staff).contains("awake, standing, and following"));
         assertTrue(particles.isEmpty()); assertTrue(sounds.isEmpty()); assertNull(staff.nextActionBar());
         assertEquals(PetOrder.SIT, existing.order());
         assertTrue(audit().contains("action: moment-requested")); assertFalse(audit().contains("action: moment\n"));
@@ -175,39 +177,39 @@ class TestCommandsCoverageTest {
 
     @Test void unownedOrAbsentTargetNeverTriggersAMomentOrWritesAnAudit() {
         execute("moment", "affection");
-        assertEquals("Look at one of your pets first.", staff.nextMessage());
+        assertEquals("[CompanionPets] Look at one of your pets first.", PlainChat.next(staff));
         var otherOwner = server.addPlayer("Other");
         var other = net.tfminecraft.companionpets.testutil.OwnershipFixture.pet(UUID.randomUUID(), otherOwner.getUniqueId(), "wolf", "OtherPet", PetSex.FEMALE);
         runtime.store().add(other); bringOut(other);
         execute("moment", "affection");
-        assertEquals("Look at one of your pets first.", staff.nextMessage());
+        assertEquals("[CompanionPets] Look at one of your pets first.", PlainChat.next(staff));
         assertFalse(Files.exists(auditFile())); assertTrue(particles.isEmpty()); assertTrue(sounds.isEmpty());
     }
 
     @Test void unavailableAuditPreventsBothSpawningAndMomentEffects() throws Exception {
         Files.createDirectory(auditFile());
         execute("spawn", "wolf");
-        assertEquals("The staff audit could not be written. Check the server log.", staff.nextMessage());
+        assertEquals("[CompanionPets] The staff audit could not be written. Check the server log.", PlainChat.next(staff));
         assertEquals(List.of(existing), runtime.store().all()); assertNull(existing.entityId());
         bringOut(existing);
         execute("moment", "affection");
-        assertEquals("The staff audit could not be written. Check the server log.", staff.nextMessage());
+        assertEquals("[CompanionPets] The staff audit could not be written. Check the server log.", PlainChat.next(staff));
         assertTrue(particles.isEmpty()); assertTrue(sounds.isEmpty()); assertNull(staff.nextActionBar());
     }
 
     @Test void argumentPermissionAndConsoleErrorsHaveNoSideEffects() {
         staff.setOp(false); execute("spawn", "wolf");
-        assertEquals("You do not have permission to use these staff commands.", staff.nextMessage());
+        assertEquals("[CompanionPets] You do not have permission to use these staff commands.", PlainChat.next(staff));
         assertTrue(commands.complete(staff, new String[]{"spawn", ""}).isEmpty());
         staff.setOp(true);
         assertTrue(commands.execute(server.getConsoleSender(), "spawn", "wolf"));
-        assertEquals("This command can only be used in game.", server.getConsoleSender().nextMessage());
-        execute(); assertTrue(staff.nextMessage().startsWith("Use /companionpets"));
-        execute("unknown"); assertTrue(staff.nextMessage().startsWith("Use /companionpets"));
-        execute("spawn"); assertTrue(staff.nextMessage().startsWith("Usage: /companionpets testpet"));
+        assertEquals("[CompanionPets] This command can only be used in game.", PlainChat.next(server.getConsoleSender()));
+        execute(); assertTrue(PlainChat.next(staff).startsWith("Use /companionpets"));
+        execute("unknown"); assertTrue(PlainChat.next(staff).startsWith("Use /companionpets"));
+        execute("spawn"); assertTrue(PlainChat.next(staff).startsWith("Usage: /companionpets testpet"));
         for (String[] invalid : List.of(new String[]{"moment"}, new String[]{"moment", "missing"},
                 new String[]{"moment", "affection", "extra"})) {
-            execute(invalid); assertTrue(staff.nextMessage().startsWith("Usage: /companionpets moment"));
+            execute(invalid); assertTrue(PlainChat.next(staff).startsWith("Usage: /companionpets moment"));
         }
         assertFalse(Files.exists(auditFile())); assertEquals(List.of(existing), runtime.store().all());
         assertTrue(particles.isEmpty()); assertNull(existing.entityId());

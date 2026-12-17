@@ -11,7 +11,6 @@ import net.tfminecraft.companionpets.pet.Activity;
 import net.tfminecraft.companionpets.pet.Illness;
 import net.tfminecraft.companionpets.pet.PetOrder;
 import net.tfminecraft.companionpets.pet.PetSex;
-import net.tfminecraft.companionpets.text.PetTexts;
 
 class LocomotionAndOrdersTest {
     @Test
@@ -41,7 +40,7 @@ class LocomotionAndOrdersTest {
         assertTrue(SpokenOrder.matches("  SIT! ", "sit"));
         assertTrue(SpokenOrder.matches("Roll   over.", "roll over"));
         assertFalse(SpokenOrder.matches("please sit", "sit"));
-        assertEquals("Luna's stomach is rumbling", PetTexts.lowNeed("Luna", PetSex.FEMALE, net.tfminecraft.companionpets.pet.Need.HUNGER));
+        assertEquals("Luna's stomach is rumbling", net.tfminecraft.companionpets.text.Texts.word("notice.low.hunger", net.tfminecraft.companionpets.text.Texts.pet("Luna", PetSex.FEMALE)));
     }
 
     private static Locomotion.Mode choose(

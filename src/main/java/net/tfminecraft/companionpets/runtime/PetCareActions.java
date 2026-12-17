@@ -14,7 +14,7 @@ import net.tfminecraft.companionpets.fx.PetFx;
 import net.tfminecraft.companionpets.pet.Illness;
 import net.tfminecraft.companionpets.pet.Need;
 import net.tfminecraft.companionpets.pet.Pet;
-import net.tfminecraft.companionpets.text.PetTexts;
+import net.tfminecraft.companionpets.text.Texts;
 
 final class PetCareActions {
     private final PetRuntime runtime;
@@ -29,7 +29,7 @@ final class PetCareActions {
             pet.need(Need.HEALTH, pet.need(Need.HEALTH) + runtime.config().care().medicineHealthBump());
             comfort(pet, now);
             PetFx.hearts(entity, 3);
-            PetFx.bar(player, pet.name() + " is already starting to feel better");
+            PetFx.notice(player, "notice.treated", Texts.pet(pet));
             return true;
         }
         if (type.items().isBrush(hand)) {
@@ -37,7 +37,7 @@ final class PetCareActions {
             runtime.recordCare(player, pet, 6, now);
             comfort(pet, now);
             PetFx.hearts(entity, 2);
-            PetFx.bar(player, pet.name() + "'s coat is clean and shiny again");
+            PetFx.notice(player, "notice.brushed", Texts.pet(pet));
             return true;
         }
         return false;
@@ -55,7 +55,7 @@ final class PetCareActions {
                 runtime.voice().sad(entity);
                 PetFx.particle(entity, Particle.SMOKE, 4);
             }
-            PetFx.bar(player, PetTexts.overfed(pet.name(), pet.sex()));
+            PetFx.notice(player, "notice.overfed", Texts.pet(pet));
             return true;
         }
         HealthRecovery.improve(pet, Need.HUNGER, pet.need(Need.HUNGER) + gain);

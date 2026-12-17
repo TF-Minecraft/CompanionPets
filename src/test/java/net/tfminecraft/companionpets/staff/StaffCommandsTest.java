@@ -24,6 +24,7 @@ import net.tfminecraft.companionpets.pet.*;
 import net.tfminecraft.companionpets.runtime.*;
 import net.tfminecraft.companionpets.session.*;
 import net.tfminecraft.companionpets.store.PetStore;
+import net.tfminecraft.companionpets.testutil.PlainChat;
 import net.tfminecraft.companionpets.visual.IdleVisual;
 
 class StaffCommandsTest {
@@ -117,7 +118,8 @@ class StaffCommandsTest {
                 return super.getOfflinePlayers();
             }
         }); server.addSimpleWorld("world");
-        plugin = net.tfminecraft.companionpets.testutil.OwnershipFixture.plugin();
+        plugin = net.tfminecraft.companionpets.testutil.OwnershipFixture.plugin("CompanionPets");
+        net.tfminecraft.companionpets.text.Texts.load(plugin);
         staff = server.addPlayer("Staff"); staff.setOp(true); staff.openInventory(server.createInventory(null, 9));
         owner = server.addPlayer("Owner");
         var yaml = new YamlConfiguration();
@@ -160,12 +162,12 @@ class StaffCommandsTest {
     @Test void creationRejectsTheTotalIncludingOutsidePetsAndExcludesDeadPets() {
         Pet outside = add(owner.getUniqueId(), "wolf", "Outside", false);
         command("create", "Owner", "wolf", "New");
-        assertTrue(staff.nextMessage().contains("maximum number of pets"));
+        assertTrue(PlainChat.next(staff).contains("maximum number of pets"));
         assertEquals(2, runtime.store().countPets(owner.getUniqueId()));
         assertEquals(2, runtime.store().all().size());
         outside.dead(true);
         command("create", "Owner", "wolf", "New");
-        assertTrue(staff.nextMessage().contains("Created New"));
+        assertTrue(PlainChat.next(staff).contains("Created New"));
         assertEquals(2, runtime.store().countPets(owner.getUniqueId()));
         assertEquals(3, runtime.store().all().size());
     }
@@ -185,7 +187,7 @@ class StaffCommandsTest {
         profiles.put("plain", net.tfminecraft.companionpets.config.BehaviorProfile.BASIC);
         for (var entry : profiles.entrySet()) {
             command("create", "Owner", entry.getKey(), entry.getValue().name(), "tricks=follow,sit");
-            assertTrue(staff.nextMessage().contains("Created " + entry.getValue().name()));
+            assertTrue(PlainChat.next(staff).contains("Created " + entry.getValue().name()));
             var created = commands.resolveNamedPet("Owner", entry.getValue().name());
             assertEquals(entry.getKey(), created.typeId());
             assertEquals(entry.getValue(), runtime.config().type(created.typeId()).behavior());
@@ -207,7 +209,7 @@ class StaffCommandsTest {
     @Test void invalidEggAmountsExplainTheRangeAndDeliverNothing() {
         for (String amount : List.of("abc", "0", "65", "999999999999999999999999")) {
             command("egg", "wolf", "Owner", amount);
-            assertTrue(staff.nextMessage().contains("between 1 and 64"));
+            assertTrue(PlainChat.next(staff).contains("between 1 and 64"));
             assertTrue(owner.getInventory().isEmpty());
         }
     }
@@ -401,10 +403,10 @@ class StaffCommandsTest {
     @Test void consoleListsNamesAndFindLocationsWithoutGuidsOrAuditDumps() {
         var console = server.getConsoleSender();
         commands.execute(console, "list", "Owner");
-        assertTrue(console.nextMessage().contains("Owner")); assertTrue(console.nextMessage().contains("Toby"));
+        assertTrue(PlainChat.next(console).contains("Owner")); assertTrue(PlainChat.next(console).contains("Toby"));
         commands.execute(console, "find", "Owner", "Toby");
-        assertTrue(console.nextMessage().contains("Owner"));
-        String location = console.nextMessage(); assertTrue(location.contains("Toby")); assertTrue(location.contains("Pet House"));
+        assertTrue(PlainChat.next(console).contains("Owner"));
+        String location = PlainChat.next(console); assertTrue(location.contains("Toby")); assertTrue(location.contains("Pet House"));
         assertFalse(location.contains(id())); assertFalse(location.contains(owner.getUniqueId().toString()));
     }
 
@@ -456,8 +458,8 @@ class StaffCommandsTest {
 
     @Test void staffCanListHeldRecordsWithoutAssigningThemToTheActiveCharacter() {
         pet.ownership(owner.getUniqueId(),null);runtime.store().kennel("missing,1,2,3",owner.getUniqueId());
-        var console=server.getConsoleSender();commands.execute(console,"list","unassigned");assertTrue(console.nextMessage().contains("2"));
-        assertTrue(console.nextMessage().contains(pet.id().toString()));assertTrue(console.nextMessage().contains("missing,1,2,3"));assertNull(pet.ownerCharacterId());
+        var console=server.getConsoleSender();commands.execute(console,"list","unassigned");assertTrue(PlainChat.next(console).contains("2"));
+        assertTrue(PlainChat.next(console).contains(pet.id().toString()));assertTrue(PlainChat.next(console).contains("missing,1,2,3"));assertNull(pet.ownerCharacterId());
     }
 
     @Test void legacyTestFlagsRemainInertAndRawMetadataSurvives() throws Exception {
@@ -476,16 +478,16 @@ class StaffCommandsTest {
         pet.order(PetOrder.SIT); pet.illness(Illness.UNWELL); pet.bindWord("sientate", Trick.SIT);
         var console = server.getConsoleSender();
         assertTrue(commands.execute(console, "list", "Owner", "tObY"));
-        assertEquals("Toby (wolf), owner: Owner", console.nextMessage());
-        assertEquals("State: in Pet House; order: SIT; illness: UNWELL", console.nextMessage());
-        String needs = console.nextMessage();
+        assertEquals("Toby (wolf), owner: Owner", PlainChat.next(console));
+        assertEquals("State: in Pet House; order: SIT; illness: UNWELL", PlainChat.next(console));
+        String needs = PlainChat.next(console);
         assertTrue(needs.contains("hunger=62")); assertTrue(needs.contains("energy=42"));
         for (Need need : Need.values()) assertTrue(needs.contains(need.name().toLowerCase(Locale.ROOT) + "="));
-        assertTrue(console.nextMessage().contains("sientate")); assertNull(console.nextMessage());
+        assertTrue(PlainChat.next(console).contains("sientate")); assertNull(PlainChat.next(console));
         pet.stored(false);
         assertTrue(commands.execute(console, "list", "Owner", "Toby"));
-        console.nextMessage();
-        assertEquals("State: outside; order: SIT; illness: UNWELL", console.nextMessage());
+        PlainChat.next(console);
+        assertEquals("State: outside; order: SIT; illness: UNWELL", PlainChat.next(console));
         assertEquals(61.7, pet.need(Need.HUNGER));
     }
 
@@ -497,7 +499,7 @@ class StaffCommandsTest {
         Path obstacle = Files.writeString(blocked.resolve("occupied"), "Existing content must survive a failed save");
         int bodies = owner.getWorld().getEntities().size();
         command("create", "Owner", "wolf", "Luna");
-        assertEquals("Creation could not be saved; no body was spawned. Check the server log.", staff.nextMessage());
+        assertEquals("[CompanionPets] Creation could not be saved; no body was spawned. Check the server log.", PlainChat.next(staff));
         assertEquals(List.of(pet), runtime.store().of(owner.getUniqueId()));
         assertEquals(bodies, owner.getWorld().getEntities().size());
         assertEquals(baseline, Files.readString(original)); assertTrue(Files.exists(obstacle));
@@ -508,7 +510,7 @@ class StaffCommandsTest {
         assertEquals(List.of(pet.id()), restored.all().stream().map(Pet::id).toList());
         Files.delete(obstacle); Files.delete(blocked);
         command("create", "Owner", "wolf", "Retry");
-        assertTrue(staff.nextMessage().contains("Created Retry"));
+        assertTrue(PlainChat.next(staff).contains("Created Retry"));
         var afterRetry = new PetStore(plugin); assertTrue(afterRetry.load());
         assertEquals(Set.of("Toby", "Retry"), new HashSet<>(afterRetry.of(owner.getUniqueId()).stream().map(Pet::name).toList()));
     }
@@ -566,8 +568,8 @@ class StaffCommandsTest {
         var first = infos.values().iterator().next();
         var console = server.getConsoleSender();
         commands.execute(console, "list", first.ref().characterId().toString());
-        assertEquals("Pets belonging to Old Owner:", console.nextMessage());
-        assertTrue(console.nextMessage().contains("Pet Old Owner"));
+        assertEquals("Pets belonging to Old Owner:", PlainChat.next(console));
+        assertTrue(PlainChat.next(console).contains("Pet Old Owner"));
         // A missing provider must not turn the fallback label into an owner argument.
         server.getServicesManager().unregister(net.tfminecraft.tlibs.character.CharacterIdentity.class,
             server.getServicesManager().load(net.tfminecraft.tlibs.character.CharacterIdentity.class));
@@ -581,7 +583,7 @@ class StaffCommandsTest {
         assertTrue(commands.complete(staff, new String[]{"find", "un"}).isEmpty());
         assertTrue(commands.complete(staff, new String[]{"create", "un"}).isEmpty());
         commands.execute(server.getConsoleSender(), "list", "unassigned");
-        assertTrue(server.getConsoleSender().nextMessage().contains("Unassigned or held pet records"));
+        assertTrue(PlainChat.next(server.getConsoleSender()).contains("Unassigned or held pet records"));
         staff.setOp(false); staff.addAttachment(plugin, "companionpets.admin.list", false);
         assertTrue(commands.complete(staff, new String[]{"list", "un"}).isEmpty());
     }
@@ -602,7 +604,7 @@ class StaffCommandsTest {
         assertEquals(12002, delivered.getItemMeta().getCustomModelData());
         assertTrue(runtime.config().type("wolf").matchesEgg(delivered));
         assertTrue(staffAudit().contains("action: giveegg"));
-        assertTrue(staff.nextMessage().contains("Gave 16 egg(s) for 1 configured type(s) to Owner."));
+        assertTrue(PlainChat.next(staff).contains("Gave 16 egg(s) for 1 configured type(s) to Owner."));
         staff.setOp(false);
         assertTrue(commands.complete(staff, new String[]{"egg", "wolf", ""}).isEmpty());
         assertTrue(commands.complete(staff, new String[]{"egg", "wolf", "Owner", ""}).isEmpty());
@@ -616,7 +618,7 @@ class StaffCommandsTest {
                   custom: {entity: CAT, egg: 'mmoitems:PETS:CAT_EGG'}
                 """);
         command("egg", "all", "Owner");
-        assertEquals("The MMOItems give command is unavailable.", staff.nextMessage());
+        assertEquals("[CompanionPets] The MMOItems give command is unavailable.", PlainChat.next(staff));
         assertTrue(owner.getInventory().isEmpty());
         assertFalse(Files.exists(plugin.getDataFolder().toPath().resolve("staff-audit.yml.log")));
     }
@@ -638,7 +640,7 @@ class StaffCommandsTest {
         });
         server.getCommandMap().register("mmoitems", give);
         assertDoesNotThrow(() -> command("egg", "all", "Owner", "2"));
-        assertEquals("Egg delivery failed for custom. Already delivered 1 types; check the server log.", staff.nextMessage());
+        assertEquals("[CompanionPets] Egg delivery failed for custom. Already delivered 1 types; check the server log.", PlainChat.next(staff));
         assertEquals(2, owner.getInventory().getItem(0).getAmount());
         assertEquals(Material.WOLF_SPAWN_EGG, owner.getInventory().getItem(0).getType());
         assertNull(owner.getInventory().getItem(1));
@@ -670,7 +672,7 @@ class StaffCommandsTest {
         assertNotNull(egg); assertEquals(3, egg.getAmount());
         assertTrue(runtime.config().type("custom").matchesEgg(egg));
         assertNull(owner.getInventory().getItem(1));
-        assertTrue(staff.nextMessage().contains("Gave 3 egg(s) for 1 configured type(s) to Owner."));
+        assertTrue(PlainChat.next(staff).contains("Gave 3 egg(s) for 1 configured type(s) to Owner."));
         assertTrue(staffAudit().contains("action: giveegg\n"));
     }
 

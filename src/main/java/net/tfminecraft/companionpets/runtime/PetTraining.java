@@ -14,7 +14,6 @@ import org.bukkit.entity.Wolf;
 import org.bukkit.inventory.ItemStack;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 
 import net.tfminecraft.companionpets.chat.SpokenOrder;
 import net.tfminecraft.companionpets.config.PetTypeDef;
@@ -30,8 +29,10 @@ import net.tfminecraft.companionpets.pet.Trick;
 import net.tfminecraft.companionpets.session.PlayerHints;
 import net.tfminecraft.companionpets.session.TrainingSession;
 import net.tfminecraft.companionpets.text.PetTexts;
+import net.tfminecraft.companionpets.text.Texts;
 import net.tfminecraft.companionpets.training.TrainingMath;
 import net.tfminecraft.companionpets.training.TrainingSettings;
+import net.tfminecraft.tlibs.feedback.MessageType;
 
 final class PetTraining {
     private static boolean sick(Pet pet) { return pet.illness() == Illness.SICK || pet.illness() == Illness.WEAKENED; }
@@ -51,7 +52,11 @@ final class PetTraining {
     private void comfort(Pet pet, long now) { pet.nextCryAtMillis(now + Math.round(runtime.config().cryIntervalSeconds() * 1000)); }
     public void bindTrick(Player player, Pet pet, String word, Trick trick) {
         if (!runtime.owns(pet, player)) return;
-        if (!checkTrick(player, pet, trick)) return;
+        if (!allowsTrick(pet, trick)) {
+            // Chat, because the trick menu is still open and covers the action bar.
+            PetFx.notice(player, MessageType.ERROR, "training.trick-unavailable", Texts.pet(pet));
+            return;
+        }
         pet.bindWord(word, trick);
         TrainingSession session = runtime.sessions().training(player.getUniqueId());
         if (session != null) {
@@ -59,20 +64,16 @@ final class PetTraining {
         }
         player.closeInventory();
         String name = net.tfminecraft.companionpets.training.TrickAvailability.name(runtime, trick);
-        hologram(pet, "“" + word + "” → " + name, NamedTextColor.WHITE, ATTEMPT_HOLOGRAM_TICKS);
-        PetFx.bar(player, "Say “" + word + "” again to practice " + name);
+        hologram(pet, Texts.part("label.linked", "word", word, "trick", name), ATTEMPT_HOLOGRAM_TICKS);
+        PetFx.notice(player, "notice.practice", "word", word, "trick", name);
         PetFx.cue(player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f);
         if (pet.progress(trick) >= runtime.config().training().learnedAt()) {
-            PetFx.tell(player, "“" + word + "” is now another way to ask " + pet.name() + " to " + name.toLowerCase(Locale.ROOT)
-                    + ". " + PetTexts.He(pet.sex()) + " already knows this trick.");
+            Texts.info(player, "training.linked-known", Texts.pet(pet, "word", word, "trick", name.toLowerCase(Locale.ROOT)));
             return;
         }
-        PetFx.tell(player, "“" + word + "” now means " + name + " for " + pet.name() + ". "
-                + PetTexts.He(pet.sex()) + " doesn't know it yet, so keep practicing.");
+        Texts.info(player, "training.linked", Texts.pet(pet, "word", word, "trick", name));
         if (hints.firstTime(player, "practice")) {
-            PetFx.tip(player, "Say “" + word + "” while looking at " + pet.name() + " and reward each try with "
-                    + treatName(pet) + " right away. Early tries are clumsy, but once " + PetTexts.he(pet.sex())
-                    + " catches on, rewarded successes teach much faster.");
+            Texts.tip(player, "training.tip.practice", Texts.pet(pet, "word", word, "treat", treatName(pet)));
         }
     }
 
@@ -93,7 +94,7 @@ final class PetTraining {
                 return;
             }
             if (session.bored()) {
-                PetFx.bar(player, pet.name() + " has stopped listening. Give " + PetTexts.him(pet.sex()) + " a last treat");
+                PetFx.notice(player, "notice.bored", Texts.pet(pet));
                 return;
             }
             Trick known = pet.trickFor(line);
@@ -104,12 +105,13 @@ final class PetTraining {
                     trainingHeadTilt(player, pet, looked, now);
                     PetFx.particle(looked, Particle.END_ROD, 4);
                 }
-                PetFx.bar(player, pet.name() + " tilts " + PetTexts.his(pet.sex()) + " head at “" + line + "”. Pick what it means");
+                // Chat, because the menu that just opened covers the action bar.
+                PetFx.notice(player, "training.new-word", Texts.pet(pet, "word", line));
                 return;
             }
             if (pet.progress(known) >= training.learnedAt()) {
                 executor.perform(player, pet, looked, known, false);
-                PetFx.bar(player, pet.name() + " already knows " + PetTexts.trickName(known) + ". No practice needed");
+                PetFx.notice(player, "notice.already-knows", Texts.pet(pet, "trick", PetTexts.trickName(known)));
                 return;
             }
             if (pet.activity() == Activity.SLEEPING && known != Trick.LAY && known != Trick.FOLLOW && known != Trick.COME) {
@@ -132,24 +134,22 @@ final class PetTraining {
                 session.bored(true);
                 runtime.sessions().rest(pet.id(), now + Math.round(training.restSeconds() * 1000.0));
             }
-            String encourage = last
-                    ? "Last try before a break. A treat now still helps a little"
-                    : "A treat now encourages " + PetTexts.him(pet.sex()) + " a little, or say “" + line + "” again";
+            String encourage = last ? "notice.encourage-last" : "notice.encourage";
             switch (result) {
                 case SUCCESS -> {
-                    if (known.kind() != Trick.Kind.CUSTOM) hologram(pet, "Nailed it! Quick, give a treat", NamedTextColor.GREEN, ATTEMPT_HOLOGRAM_TICKS);
-                    PetFx.bar(player, "Reward " + PetTexts.him(pet.sex()) + " now! Right-click " + pet.name()
-                            + " with " + treatName(pet) + (last ? " · last try before a break" : ""));
+                    if (known.kind() != Trick.Kind.CUSTOM) hologram(pet, Texts.part("label.success"), ATTEMPT_HOLOGRAM_TICKS);
+                    PetFx.notice(player, last ? "notice.reward-now-last" : "notice.reward-now",
+                            Texts.pet(pet, "treat", treatName(pet)));
                     PetFx.cue(player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.4f);
                 }
                 case PARTIAL -> {
-                    if (known.kind() != Trick.Kind.CUSTOM) hologram(pet, "Almost got it…", NamedTextColor.YELLOW, ATTEMPT_HOLOGRAM_TICKS);
-                    PetFx.bar(player, encourage);
+                    if (known.kind() != Trick.Kind.CUSTOM) hologram(pet, Texts.part("label.almost"), ATTEMPT_HOLOGRAM_TICKS);
+                    PetFx.notice(player, encourage, Texts.pet(pet, "word", line));
                 }
                 case FAIL -> {
                     trainingHeadTilt(player, pet, looked, now);
-                    if (known.kind() != Trick.Kind.CUSTOM) hologram(pet, "Doesn't get it yet", NamedTextColor.GRAY, ATTEMPT_HOLOGRAM_TICKS);
-                    PetFx.bar(player, encourage);
+                    if (known.kind() != Trick.Kind.CUSTOM) hologram(pet, Texts.part("label.not-yet"), ATTEMPT_HOLOGRAM_TICKS);
+                    PetFx.notice(player, encourage, Texts.pet(pet, "word", line));
                 }
             }
             return;
@@ -163,11 +163,10 @@ final class PetTraining {
             return;
         }
         if (runtime.sessions().resting(pet.id(), now)) {
-            PetFx.bar(player, pet.name() + " " + restPhrase(pet, now));
+            PetFx.notice(player, restNotice(pet, now), Texts.pet(pet));
             return;
         }
-        PetFx.bar(player, pet.name() + " isn't training right now. Hold " + treatName(pet)
-                + " and right-click " + PetTexts.him(pet.sex()) + " to start");
+        PetFx.notice(player, "notice.not-training", Texts.pet(pet, "treat", treatName(pet)));
     }
 
     public void endTraining(Player player, Pet pet, String reason) {
@@ -176,8 +175,8 @@ final class PetTraining {
         if (!player.isOnline()) {
             return;
         }
-        String name = pet == null ? "your pet" : pet.name();
-        PetFx.tell(player, "Training with " + name + " is over: " + reason + ".");
+        String name = pet == null ? Texts.word("training.your-pet") : pet.name();
+        Texts.info(player, "training.over", "pet", name, "reason", reason);
         PetFx.cue(player, Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f);
     }
 
@@ -185,49 +184,49 @@ final class PetTraining {
         boolean success = Boolean.TRUE.equals(session.rewardSuccess());
         session.clearReward();
         if (success && pet != null && player.isOnline()) {
-            PetFx.bar(player, "You missed the moment to reward " + pet.name() + ". Say “" + session.lastWord() + "” again");
+            PetFx.notice(player, "notice.missed-reward", Texts.pet(pet, "word", session.lastWord()));
         }
     }
 
-    private String restPhrase(Pet pet, long now) {
+    private String restNotice(Pet pet, long now) {
         double total = runtime.config().training().restSeconds() * 1000.0;
         double left = runtime.sessions().restUntil(pet.id()) - now;
         if (total <= 0.0 || left <= total * 0.15) {
-            return "is almost ready to train again";
+            return "notice.rest-soon";
         }
         if (left <= total * 0.5) {
-            return "is still resting after training";
+            return "notice.rest-half";
         }
-        return "needs a good rest before training again";
+        return "notice.rest-long";
     }
 
     public String treatName(Pet pet) {
         PetTypeDef type = runtime.config().type(pet.typeId());
-        return type == null || type.treats().isEmpty() ? "a treat" : String.join(" or ", type.treats().stream().map(ItemRef::name).toList());
+        return type == null || type.treats().isEmpty() ? Texts.word("word.a-treat") : String.join(Texts.word("word.or"), type.treats().stream().map(ItemRef::name).toList());
     }
 
     void beginTraining(Player player, Pet pet, Entity entity) {
         if (!runtime.owns(pet, player) || pet.stored()) return;
         PetTypeDef trainingType = runtime.config().type(pet.typeId());
         if (trainingType == null || trainingType.tricks().stream().noneMatch(t -> allowsTrick(pet, t))) {
-            PetFx.bar(player, pet.name() + " has no available tricks to learn");
+            PetFx.notice(player, "notice.no-tricks", Texts.pet(pet));
             return;
         }
         TrainingSession existing = runtime.sessions().training(player.getUniqueId());
         if (existing != null && existing.petId().equals(pet.id())) {
             if (entity instanceof Mob mob) TrainingNavigationGoal.begin(runtime, pet, mob, player);
             runtime.visual().trainingAttention(entity, trainingType, entity instanceof Mob mob && runtime.trainingFocused(pet, mob));
-            PetFx.bar(player, PetTexts.trainingPrompt(pet));
+            PetFx.notice(player, "notice.training", Texts.pet(pet));
             return;
         }
         long now = System.currentTimeMillis();
         if (runtime.sessions().resting(pet.id(), now)) {
-            hologram(pet, "Resting…", NamedTextColor.GRAY, ATTEMPT_HOLOGRAM_TICKS);
-            PetFx.bar(player, pet.name() + " " + restPhrase(pet, now));
+            hologram(pet, Texts.part("label.resting"), ATTEMPT_HOLOGRAM_TICKS);
+            PetFx.notice(player, restNotice(pet, now), Texts.pet(pet));
             return;
         }
         if (existing != null) {
-            endTraining(player, runtime.store().get(existing.petId()), "you started training another pet");
+            endTraining(player, runtime.store().get(existing.petId()), Texts.word("training.end.other-pet"));
         }
         runtime.visual().cancelAction(entity);
         runtime.sessions().training(player.getUniqueId(), new TrainingSession(pet.id()));
@@ -236,34 +235,33 @@ final class PetTraining {
             TrainingNavigationGoal.begin(runtime, pet, mob, player);
         }
         runtime.visual().trainingAttention(entity, trainingType, entity instanceof Mob mob && runtime.trainingFocused(pet, mob));
-        PetFx.bar(player, PetTexts.trainingPrompt(pet));
-        PetFx.tell(player, "Training " + pet.name() + ". Look at " + PetTexts.him(pet.sex()) + " and say a command in chat."
-                + practiceList(pet));
+        PetFx.notice(player, "notice.training", Texts.pet(pet));
+        Texts.info(player, "training.started", Texts.pet(pet, "practicing", practiceList(pet)));
         PetFx.cue(player, Sound.BLOCK_NOTE_BLOCK_CHIME, 1.2f);
         if (hints.firstTime(player, "training")) {
-            PetFx.tip(player, "Any word works. If " + pet.name() + " doesn't know it yet, you'll pick which trick it means. "
-                    + "Keep holding the " + treatName(pet) + " and stay close, or the session ends.");
+            Texts.tip(player, "training.tip.start", Texts.pet(pet, "treat", treatName(pet)));
         }
     }
 
-    private String practiceList(Pet pet) {
+    private Component practiceList(Pet pet) {
         TrainingSettings training = runtime.config().training();
         java.util.List<String> words = new java.util.ArrayList<>();
         for (java.util.Map.Entry<String, Trick> entry : pet.words().entrySet()) {
             if (!allowsTrick(pet, entry.getValue())) continue;
             double progress = pet.progress(entry.getValue());
             if (progress < training.learnedAt()) {
-                words.add("“" + entry.getKey() + "”");
+                words.add(PetTexts.quoted(entry.getKey()));
             }
         }
-        return words.isEmpty() ? "" : " Still practicing: " + String.join(", ", words) + ".";
+        return words.isEmpty() ? Component.empty()
+                : Texts.part("training.practicing", "words", String.join(Texts.word("word.comma"), words));
     }
 
     private boolean spendTrainingEffort(Player player, Pet pet) {
         if (TrainingMath.attentionBlocked(pet.need(Need.HUNGER), pet.need(Need.ENERGY), sick(pet))) {
-            String reason = pet.need(Need.ENERGY) < 25.0 ? "tired" : "attention";
-            hologram(pet, PetTexts.refusal(pet.name(), pet.sex(), reason), NamedTextColor.RED, ATTEMPT_HOLOGRAM_TICKS);
-            endTraining(player, pet, focusReason(pet));
+            hologram(pet, Texts.part(pet.need(Need.ENERGY) < 25.0 ? "label.too-tired" : "label.distracted", Texts.pet(pet)),
+                    ATTEMPT_HOLOGRAM_TICKS);
+            endTraining(player, pet, Texts.word("training.end." + focusReason(pet), Texts.pet(pet)));
             return false;
         }
         TrainingSettings training = runtime.config().training();
@@ -306,57 +304,45 @@ final class PetTraining {
     }
 
     public void endForRest(Player player, Pet pet) {
-        endTraining(player, pet, PetTexts.he(pet.sex()) + " needs a break. Let " + PetTexts.him(pet.sex())
-                + " rest for a while before training again");
+        endTraining(player, pet, Texts.word("training.end.break", Texts.pet(pet)));
         if (player.isOnline() && hints.firstTime(player, "rest")) {
-            PetFx.tip(player, "Pets can only focus for a few tries at a time. Progress is kept, so come back after the break.");
+            Texts.tip(player, "training.tip.break");
         }
     }
 
     private void showProgress(Player player, Pet pet, Trick trick, String word, double before, double after, boolean success,
             TrainingSettings training) {
         String name = net.tfminecraft.companionpets.training.TrickAvailability.name(runtime, trick);
-        String say = "“" + (word == null ? name.toLowerCase(Locale.ROOT) : word) + "”";
+        String say = word == null ? name.toLowerCase(Locale.ROOT) : word;
         if (before < training.learnedAt() && after >= training.learnedAt()) {
-            hologram(pet, "✦ Learned " + name + "! ✦", NamedTextColor.GOLD, LEARNED_HOLOGRAM_TICKS);
+            hologram(pet, Texts.part("label.learned", "trick", name), LEARNED_HOLOGRAM_TICKS);
             Entity entity = runtime.entity(pet);
             if (entity != null) {
                 PetFx.particle(entity, Particle.TOTEM_OF_UNDYING, 20);
             }
-            PetFx.tell(player, pet.name() + " has learned " + name + "! Say " + say
-                    + " any time and " + PetTexts.he(pet.sex()) + "'ll do it, no treats needed.");
+            Texts.success(player, "training.learned", Texts.pet(pet, "trick", name, "word", say));
             PetFx.cue(player, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f);
             return;
         }
-        Component progress = StatLook.bar(TrainingMath.percentLearned(after, training), NamedTextColor.AQUA);
+        Component progress = StatLook.bar(TrainingMath.percentLearned(after, training), "training");
         if (before < training.sometimesAt() && after >= training.sometimesAt()) {
-            holograms.show(runtime.entity(pet), Component.text("Catching on to " + name + "  ", NamedTextColor.AQUA).append(progress),
-                    REWARD_HOLOGRAM_TICKS);
-            PetFx.tell(player, pet.name() + " is catching on to " + name + "! From now on " + PetTexts.he(pet.sex())
-                    + " gets it right more often, and every success you reward counts a lot more.");
+            hologram(pet, Texts.part("label.catching-on", "trick", name, "progress", progress), REWARD_HOLOGRAM_TICKS);
+            Texts.success(player, "training.catching-on", Texts.pet(pet, "trick", name));
             PetFx.cue(player, Sound.ENTITY_PLAYER_LEVELUP, 1.4f);
             return;
         }
-        holograms.show(runtime.entity(pet),
-                Component.text((success ? "Good job! " : "A little closer ") + name + "  ",
-                        success ? NamedTextColor.GREEN : NamedTextColor.YELLOW).append(progress),
+        hologram(pet, Texts.part(success ? "label.good-job" : "label.closer", "trick", name, "progress", progress),
                 REWARD_HOLOGRAM_TICKS);
-        PetFx.bar(player, Component.text(name + " ", NamedTextColor.WHITE).append(progress)
-                .append(Component.text("  Say " + say + " again to keep practicing", NamedTextColor.GRAY)));
+        PetFx.notice(player, "notice.trained", "trick", name, "progress", progress, "word", say);
     }
 
+    /** Why a pet cannot focus, as the last part of a message key. */
     String focusReason(Pet pet) {
-        if (sick(pet)) {
-            return PetTexts.he(pet.sex()) + " is too unwell to focus";
-        }
-        if (pet.need(Need.ENERGY) < 25.0) {
-            return PetTexts.he(pet.sex()) + " is too tired to focus. Let " + PetTexts.him(pet.sex()) + " rest";
-        }
-        return PetTexts.he(pet.sex()) + " is too hungry to focus. Feed " + PetTexts.him(pet.sex()) + " first";
+        return sick(pet) ? "unwell" : pet.need(Need.ENERGY) < 25.0 ? "tired" : "hungry";
     }
 
-    void hologram(Pet pet, String text, NamedTextColor color, long ticks) {
-        holograms.show(runtime.entity(pet), Component.text(text, color), ticks);
+    void hologram(Pet pet, Component text, long ticks) {
+        holograms.show(runtime.entity(pet), text, ticks);
     }
 
     private void trainingHeadTilt(Player player, Pet pet, Entity entity, long now) {
@@ -381,7 +367,7 @@ final class PetTraining {
 
     boolean checkTrick(Player player, Pet pet, Trick trick) {
         if (allowsTrick(pet, trick)) return true;
-        PetFx.bar(player, "That trick is not available for " + pet.name());
+        PetFx.notice(player, "notice.trick-unavailable", Texts.pet(pet));
         return false;
     }
 

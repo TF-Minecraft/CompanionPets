@@ -17,36 +17,36 @@ import net.tfminecraft.companionpets.play.FavoriteToy;
 import net.tfminecraft.companionpets.session.HatchPrompt;
 import net.tfminecraft.companionpets.text.Names;
 import net.tfminecraft.companionpets.text.PetTexts;
+import net.tfminecraft.companionpets.text.Texts;
+import net.tfminecraft.tlibs.feedback.MessageType;
 
 final class PetHatching {
     private static final long PROMPT_MILLIS = 60_000L;
-    private static final String NOT_ALLOWED = "You don't know how to hatch this egg";
     private final PetRuntime runtime;
     PetHatching(PetRuntime runtime) { this.runtime = runtime; }
     void begin(Player player, PetTypeDef type) {
-        if (runtime.characterId(player) == null) { PetFx.tell(player, "You need an active character to hatch a pet."); return; }
+        if (runtime.characterId(player) == null) { PetFx.notice(player, "notice.no-character-hatch"); return; }
         if (!type.canHatch(player)) {
-            PetFx.bar(player, NOT_ALLOWED);
+            PetFx.notice(player, MessageType.ERROR, "hatch.not-allowed");
             return;
         }
         if (!Quota.canAdopt(runtime.store().countPets(player.getUniqueId()), runtime.config().limits().maxPets())) {
-            PetFx.bar(player, PetTexts.refusal("", PetSex.FEMALE, "full-total"));
+            PetFx.notice(player, "notice.too-many-pets");
             return;
         }
         if (!Quota.canBringOut(runtime.store().countOut(player.getUniqueId()), runtime.config().limits().maxOut())) {
-            PetFx.bar(player, PetTexts.refusal("", PetSex.FEMALE, "full-out"));
+            PetFx.notice(player, "notice.too-many-out");
             return;
         }
         HatchPrompt prompt = new HatchPrompt(type.id(), System.currentTimeMillis() + PROMPT_MILLIS);
         runtime.sessions().hatch(player.getUniqueId(), prompt);
         String species = type.speciesName();
         if (type.sexMode() == SexMode.CHOOSE) {
-            PetFx.tell(player, "Will your new " + species + " be a boy or a girl? Type \"male\" or \"female\", or \"cancel\" to keep the egg.");
+            Texts.prompt(player, "hatch.choose-sex", "species", species);
             return;
         }
         prompt.sex(runtime.random().nextBoolean() ? PetSex.MALE : PetSex.FEMALE);
-        PetFx.tell(player, "Your new " + species + " is a " + (prompt.sex() == PetSex.FEMALE ? "girl" : "boy") + "! What will you call "
-                + PetTexts.him(prompt.sex()) + "? Type a name in chat, or \"cancel\" to keep the egg.");
+        Texts.prompt(player, "hatch.name", "species", species, "kid", PetTexts.kid(prompt.sex()), "him", PetTexts.him(prompt.sex()));
     }
 
     boolean chat(Player player, String text, long now) {
@@ -56,12 +56,12 @@ final class PetHatching {
         }
         if (now > prompt.expiresAt()) {
             runtime.sessions().clearHatch(player.getUniqueId());
-            PetFx.tell(player, "You took too long to answer. Your egg is safe.");
+            Texts.info(player, "hatch.expired");
             return true;
         }
         if (Names.cancels(text)) {
             runtime.sessions().clearHatch(player.getUniqueId());
-            PetFx.tell(player, "Hatching cancelled. Your egg is safe.");
+            Texts.info(player, "hatch.cancelled");
             return true;
         }
         PetTypeDef type = runtime.config().type(prompt.typeId());
@@ -72,28 +72,27 @@ final class PetHatching {
         if (prompt.sex() == null) {
             PetSex sex = Names.sex(text);
             if (sex == null) {
-                PetFx.tell(player, "Type \"male\" or \"female\", or \"cancel\" to keep the egg.");
+                Texts.prompt(player, "hatch.sex-again");
                 return true;
             }
             prompt.sex(sex);
-            PetFx.tell(player, "A " + (sex == PetSex.FEMALE ? "girl" : "boy") + "! What will you call "
-                    + PetTexts.him(sex) + "? Type a name in chat.");
+            Texts.prompt(player, "hatch.name-chosen-sex", "kid", PetTexts.kid(sex), "him", PetTexts.him(sex));
             return true;
         }
         if (prompt.name() == null) {
             String name = Names.sanitize(text);
             if (name.isBlank()) {
-                PetFx.tell(player, "That name is empty. Try another one.");
+                Texts.prompt(player, "rename.empty");
                 return true;
             }
             prompt.name(name);
             prompt.confirming(true);
-            PetFx.tell(player, "Name " + PetTexts.him(prompt.sex()) + " " + name + "? Type \"yes\" to confirm or \"no\" to cancel.");
+            Texts.prompt(player, "hatch.confirm", Texts.pet(name, prompt.sex()));
             return true;
         }
         if (prompt.confirming()) {
             if (!Names.confirms(text)) {
-                PetFx.tell(player, "Type \"yes\" to confirm or \"no\" to cancel.");
+                Texts.prompt(player, "rename.confirm-again");
                 return true;
             }
             finishHatch(player, type, prompt.name(), prompt.sex());
@@ -105,20 +104,20 @@ final class PetHatching {
         runtime.sessions().clearHatch(player.getUniqueId());
         ItemStack hand = player.getInventory().getItemInMainHand();
         if (!type.matchesEgg(hand)) {
-            PetFx.tell(player, "The egg left your hand, so nothing hatched. Use it again to start over.");
+            Texts.error(player, "hatch.egg-gone");
             return;
         }
         // Permissions can be revoked or the config reloaded while the player answers in chat.
         if (!type.canHatch(player)) {
-            PetFx.tell(player, NOT_ALLOWED + ". Your egg is safe.");
+            Texts.error(player, "hatch.not-allowed-any-more");
             return;
         }
         if (!Quota.canAdopt(runtime.store().countPets(player.getUniqueId()), runtime.config().limits().maxPets())) {
-            PetFx.tell(player, PetTexts.refusal(name, sex, "full-total"));
+            Texts.error(player, "hatch.too-many-pets");
             return;
         }
         if (!Quota.canBringOut(runtime.store().countOut(player.getUniqueId()), runtime.config().limits().maxOut())) {
-            PetFx.tell(player, PetTexts.refusal(name, sex, "full-out"));
+            Texts.error(player, "hatch.too-many-out");
             return;
         }
         Pet pet = new Pet(UUID.randomUUID(), player.getUniqueId(), type.id(), name, sex);
@@ -131,13 +130,11 @@ final class PetHatching {
         if (!net.tfminecraft.companionpets.item.HandItems.consume(player, hand)) return;
         Entity entity = runtime.bodies().spawn(pet, type, PetRuntime.beside(player), player);
         runtime.store().add(pet);
-        PetFx.tell(player, name + " has hatched! Welcome to the family.");
-        if (!type.defaultTricks().isEmpty()) PetFx.tell(player, "Already learned: "
-                + type.defaultTricks().stream().map(t -> net.tfminecraft.companionpets.training.TrickAvailability.name(runtime, t)).collect(java.util.stream.Collectors.joining(", "))
-                + ". Open the Tricks page to see the command words.");
+        Texts.success(player, "hatch.done", Texts.pet(pet));
+        if (!type.defaultTricks().isEmpty()) Texts.info(player, "hatch.knows", "tricks", type.defaultTricks().stream().map(t -> net.tfminecraft.companionpets.training.TrickAvailability.name(runtime, t)).collect(java.util.stream.Collectors.joining(Texts.word("word.comma"))));
         if (entity == null) {
             pet.stored(true);
-            PetFx.tell(player, "There was no room out here, so " + name + " is waiting for you in the Pet House.");
+            Texts.info(player, "hatch.no-room", Texts.pet(pet));
         } else {
             pet.stored(false);
             runtime.remember(pet, entity);

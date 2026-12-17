@@ -20,6 +20,7 @@ import net.tfminecraft.companionpets.config.PetBehavior;
 import net.tfminecraft.companionpets.fx.PetFx;
 import net.tfminecraft.companionpets.integration.PetMotion;
 import net.tfminecraft.companionpets.pet.*;
+import net.tfminecraft.companionpets.text.Texts;
 
 /** Short meetings, with independent reactions and rewards for completed positive interactions. */
 final class PetSocial {
@@ -206,7 +207,7 @@ final class PetSocial {
             // Sent once at the start; there is no look-at status bar to repeat it.
             for (Player owner : new java.util.LinkedHashSet<>(java.util.Arrays.asList(e.ownerA, e.ownerB)))
                 if (owner != null && owner.isOnline())
-                    PetFx.bar(owner, a.name() + " and " + b.name() + " are barking. Right-click repeatedly to calm them");
+                    PetFx.notice(owner, "notice.barking", Texts.pet(a, "other", b.name()));
         }
         return true;
     }

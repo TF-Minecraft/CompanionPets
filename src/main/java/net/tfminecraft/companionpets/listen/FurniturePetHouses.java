@@ -68,7 +68,7 @@ public final class FurniturePetHouses implements Listener {
         if (entity == null || !(event instanceof PlayerEvent placement) || placement.getPlayer() == null || runtime.characterId(placement.getPlayer()) == null) return;
         runtime.store().kennel(key(entity), placement.getPlayer().getUniqueId(), runtime.characterId(placement.getPlayer()));
         runtime.store().requestSave();
-        PetFx.bar(placement.getPlayer(), "Pet House placed. Right-click it to look after your pets");
+        PetFx.notice(placement.getPlayer(), "notice.house-placed");
     }
 
     void interact(Event event) {
@@ -85,7 +85,7 @@ public final class FurniturePetHouses implements Listener {
         if (owner == null) return;
         cancellable.setCancelled(true);
         if (!runtime.ownsKennel(key(entity), interaction.getPlayer())) {
-            PetFx.bar(interaction.getPlayer(), "This Pet House belongs to someone else");
+            PetFx.notice(interaction.getPlayer(), "notice.house-not-yours");
             return;
         }
         menus.openKennel(interaction.getPlayer(), 0, entity.getLocation());

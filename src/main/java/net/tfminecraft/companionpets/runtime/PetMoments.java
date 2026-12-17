@@ -30,6 +30,7 @@ import net.tfminecraft.companionpets.pet.Need;
 import net.tfminecraft.companionpets.pet.Pet;
 import net.tfminecraft.companionpets.pet.PetOrder;
 import net.tfminecraft.companionpets.session.TrainingSession;
+import net.tfminecraft.companionpets.text.Texts;
 
 /** Occasional interactions with no effect on a pet's needs or orders. */
 final class PetMoments {
@@ -58,7 +59,7 @@ final class PetMoments {
         if (runtime.visual().belly(body)) {
             if (runtime.visual().rubBelly(body)) {
                 PetFx.hearts(body, 2);
-                PetFx.bar(owner, "You scratch " + pet.name() + "'s belly");
+                PetFx.notice(owner, "notice.belly-scratch", Texts.pet(pet));
             }
             return true;
         }
@@ -82,7 +83,7 @@ final class PetMoments {
         bellyLooking.add(pet);
         PostureNavigationGoal.hold(runtime, pet, body);
         PetFx.look(body, owner.getEyeLocation());
-        PetFx.bar(owner, pet.name() + " rolls onto its back. Right-click to scratch its belly");
+        PetFx.notice(owner, "notice.belly-ready", Texts.pet(pet));
         return true;
     }
 
@@ -202,7 +203,7 @@ final class PetMoments {
         runtime.voice().sad(body);
         MomentSettings settings = runtime.config().moments();
         PetFx.particle(body, settings.affectionParticle(), settings.affectionParticleCount());
-        PetFx.bar(owner, pet.name() + " whimpers and looks at you, asking for a little attention");
+        PetFx.notice(owner, "notice.wants-attention", Texts.pet(pet));
     }
 
     boolean triggerAffection(Pet pet, Mob body, Player owner) {
@@ -268,7 +269,7 @@ final class PetMoments {
         PetFx.look(body, body.getLocation().add(0, -0.5, 0));
         PetFx.particle(body, Particle.DUST_PLUME, 8);
         body.getWorld().playSound(body.getLocation(), Sound.BLOCK_GRAVEL_BREAK, 0.7f, 1.0f);
-        PetFx.bar(owner, pet.name() + " starts digging for something");
+        PetFx.notice(owner, "notice.digs", Texts.pet(pet));
         return true;
     }
 
@@ -289,7 +290,7 @@ final class PetMoments {
         }
         body.getWorld().dropItem(PetRuntime.inFront(owner), gift.item);
         PetFx.particle(body, Particle.HAPPY_VILLAGER, 5);
-        PetFx.bar(owner, pet.name() + " brought you a " + gift.name);
+        PetFx.notice(owner, "notice.gift", Texts.pet(pet, "item", gift.name));
         gifts.remove(pet);
     }
 
@@ -335,7 +336,7 @@ final class PetMoments {
         runtime.voice().play(body, net.tfminecraft.companionpets.config.PetSounds.Event.PROTEST);
         MomentSettings settings = runtime.config().moments();
         PetFx.particle(body, settings.barkParticle(), settings.barkParticleCount());
-        PetFx.bar(owner, pet.name() + " suddenly protests at something nearby, then settles down");
+        PetFx.notice(owner, "notice.protests", Texts.pet(pet));
     }
 
     private boolean misbehave(Pet pet, Mob body, Player owner) {
@@ -368,7 +369,7 @@ final class PetMoments {
         }
         PetFx.look(body, block.getLocation().add(0.5, 0.5, 0.5));
         PetFx.particle(body, settings.mischiefParticle(), settings.mischiefParticleCount());
-        PetFx.bar(owner, pet.name() + " got mischievous and pulled up a plant");
+        PetFx.notice(owner, "notice.mischief", Texts.pet(pet));
         return true;
     }
 }

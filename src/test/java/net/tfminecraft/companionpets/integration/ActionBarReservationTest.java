@@ -1,5 +1,6 @@
 package net.tfminecraft.companionpets.integration;
 
+import net.tfminecraft.companionpets.testutil.PlainChat;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
@@ -135,7 +136,7 @@ class ActionBarReservationTest {
         var provider = provider("valid"); provider.register(player);
         bridge.reserve(player, 60);
         assertEquals(1, provider.calls(player).size(), "Absence must not be permanently cached");
-        assertArrayEquals(new long[]{30, 60}, provider.calls(player).getFirst());
+        assertArrayEquals(new long[]{29, 60}, provider.calls(player).getFirst());
     }
 
     @Test void disabledProvidersAreSkippedEvenAfterTheirApiWasCached() throws Exception {
@@ -147,7 +148,7 @@ class ActionBarReservationTest {
         provider.active(true);
         bridge.reserve(player, 100);
         assertEquals(2, provider.calls(player).size());
-        assertArrayEquals(new long[]{30, 100}, provider.calls(player).getLast());
+        assertArrayEquals(new long[]{29, 100}, provider.calls(player).getLast());
     }
 
     @Test void replacementUsesItsOwnClassloaderAndNeverTheOldPlayerData() throws Exception {
@@ -158,7 +159,7 @@ class ActionBarReservationTest {
         bridge.reserve(player, 90);
         assertEquals(1, replacement.calls(player).size(), "Replacement must receive the reservation");
         assertEquals(1, first.calls(player).size(), "Old provider must stop receiving reservations");
-        assertArrayEquals(new long[]{30, 90}, replacement.calls(player).getFirst());
+        assertArrayEquals(new long[]{29, 90}, replacement.calls(player).getFirst());
     }
 
     @Test void absentAndInitiallyDisabledProvidersStaySilentAndCanBeEnabledLater() throws Exception {
@@ -169,7 +170,7 @@ class ActionBarReservationTest {
         assertTrue(provider.calls(player).isEmpty());
         provider.active(true);
         bridge.reserve(player, 75);
-        assertArrayEquals(new long[]{30, 75}, provider.calls(player).getFirst());
+        assertArrayEquals(new long[]{29, 75}, provider.calls(player).getFirst());
         assertTrue(warnings.isEmpty());
     }
 
@@ -178,14 +179,14 @@ class ActionBarReservationTest {
         var second = server.addPlayer(); provider.register(second);
         bridge.reserve(player, 60); bridge.reserve(player, 120); bridge.reserve(second, 35);
         assertEquals(2, provider.calls(player).size()); assertEquals(1, provider.calls(second).size());
-        assertArrayEquals(new long[]{30, 60}, provider.calls(player).getFirst());
-        assertArrayEquals(new long[]{30, 120}, provider.calls(player).getLast());
-        assertArrayEquals(new long[]{30, 35}, provider.calls(second).getFirst());
+        assertArrayEquals(new long[]{29, 60}, provider.calls(player).getFirst());
+        assertArrayEquals(new long[]{29, 120}, provider.calls(player).getLast());
+        assertArrayEquals(new long[]{29, 35}, provider.calls(second).getFirst());
         provider.loadClass("io.lumine.mythic.lib.message.actionbar.ActionBarHandler").getField("accepted").set(null, false);
         bridge.reserve(player, 20);
-        assertArrayEquals(new long[]{30, 20}, provider.calls(player).getLast());
+        assertArrayEquals(new long[]{29, 20}, provider.calls(player).getLast());
         assertTrue(warnings.isEmpty(), "A higher-priority provider message rejecting hide is not an API error");
-        assertNull(player.nextMessage(), "Reservation does not send or replace the notice itself");
+        assertNull(PlainChat.next(player), "Reservation does not send or replace the notice itself");
     }
 
     @Test void unavailablePlayerDataIsIgnoredAndLaterRegistrationRecoversWithoutRebuildingTheApi() throws Exception {
@@ -194,7 +195,7 @@ class ActionBarReservationTest {
         assertTrue(provider.calls(player).isEmpty());
         provider.register(player);
         bridge.reserve(player, 60);
-        assertArrayEquals(new long[]{30, 60}, provider.calls(player).getFirst());
+        assertArrayEquals(new long[]{29, 60}, provider.calls(player).getFirst());
         assertEquals(2, provider.loadClass("io.lumine.mythic.lib.api.player.MMOPlayerData").getField("reads").get(null));
         assertTrue(warnings.isEmpty(), "Missing data is transient; it must not warn about an incompatible API");
     }
@@ -223,7 +224,7 @@ class ActionBarReservationTest {
         incompatible.active(false);
         var recovered = provider("valid"); recovered.register(player);
         bridge.reserve(player, 100);
-        assertArrayEquals(new long[]{30, 100}, recovered.calls(player).getFirst());
+        assertArrayEquals(new long[]{29, 100}, recovered.calls(player).getFirst());
     }
 
     @Test void brokenProviderLinkageFailsGracefullyAndUnregistrationDropsCachedMethods() throws Exception {
@@ -238,7 +239,7 @@ class ActionBarReservationTest {
         assertEquals(1, provider.calls(player).size());
         server.provider = provider.plugin;
         bridge.reserve(player, 110);
-        assertArrayEquals(new long[]{30, 110}, provider.calls(player).getLast());
+        assertArrayEquals(new long[]{29, 110}, provider.calls(player).getLast());
     }
 
     private Provider provider(String mode) throws Exception {

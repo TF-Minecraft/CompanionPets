@@ -27,7 +27,6 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
-import net.kyori.adventure.text.format.NamedTextColor;
 
 import net.tfminecraft.companionpets.behavior.Locomotion;
 import net.tfminecraft.companionpets.care.DominantNeed;
@@ -55,6 +54,8 @@ import net.tfminecraft.companionpets.session.TrainingSession;
 import net.tfminecraft.companionpets.store.PetStore;
 import net.tfminecraft.companionpets.text.Names;
 import net.tfminecraft.companionpets.text.PetTexts;
+import net.tfminecraft.companionpets.text.Texts;
+import net.tfminecraft.tlibs.feedback.MessageType;
 import net.tfminecraft.companionpets.training.TrainingMath;
 
 public final class PetActions {
@@ -141,7 +142,7 @@ public final class PetActions {
             if (body instanceof Mob mob) mob.setAware(true);
         }
         runtime.store().requestSave();
-        PetFx.bar(player, pet.name() + " will follow you again (unless food, rest or health prevents it)");
+        PetFx.notice(player, "notice.follows", Texts.pet(pet));
     }
 
     public void clearInteractions(Pet pet) {
@@ -190,7 +191,7 @@ public final class PetActions {
             calming.put(pet.id(), new CalmProgress(player.getUniqueId(), count, now));
             Entity body = runtime.entity(pet);
             if (body != null) PetFx.hearts(body, 1);
-            PetFx.bar(player, "Calming " + pet.name() + "... " + count + "/" + required + " (right-click again)");
+            PetFx.notice(player, "notice.calming", Texts.pet(pet, "count", count, "needed", required));
             return true;
         }
         calming.remove(pet.id());
@@ -202,7 +203,7 @@ public final class PetActions {
             mob.getPathfinder().stopPathfinding();
             PetFx.hearts(mob, 2);
         }
-        PetFx.bar(player, pet.name() + " has calmed down");
+        PetFx.notice(player, "notice.calmed", Texts.pet(pet));
         return true;
     }
 
@@ -217,24 +218,24 @@ public final class PetActions {
         Entity target = lookingAt(player, 6.0);
         Pet pet = runtime.byEntity(target);
         if (pet == null || pet.stored() || !runtime.owns(pet, player) || !(target instanceof Mob body)) {
-            PetFx.tell(player, "Look at one of your pets that is outside the Pet House first.");
+            Texts.staff(player, "staff.test.look-outside");
             return false;
         }
         if (moment.equalsIgnoreCase("pet-greeting")) {
             boolean started = social.trigger(player, pet, "greeting");
-            if (!started) PetFx.tell(player, "Bring another awake, following pet within five blocks, with both owners nearby. Pet greetings must be enabled; finish playing or training first.");
+            if (!started) Texts.staff(player, "staff.test.pet-greeting");
             return started;
         }
         if (moment.equalsIgnoreCase("greeting")) {
             boolean started = greetings.trigger(pet, player, System.currentTimeMillis());
-            if (!started) PetFx.tell(player, "Greeting must be enabled for this pet and needs you nearby on land. Finish playing or training first; sit, lay and stay are allowed. Tired or ill pets greet quietly.");
+            if (!started) Texts.staff(player, "staff.test.greeting");
             return started;
         }
         Locomotion.Mode mode = Locomotion.choose(pet.illness(), pet.need(Need.HEALTH),
                 pet.need(Need.ENERGY), pet.need(Need.HUNGER), pet.activity(), pet.fetch() != null,
                 System.currentTimeMillis() < pet.forcedSitUntilMillis(), pet.order(), pet.staying());
         if (mode != Locomotion.Mode.FOLLOW || pet.activity() != Activity.NONE) {
-            PetFx.tell(player, pet.name() + " must be awake, standing, and following you for a moment.");
+            Texts.staff(player, "staff.test.not-following", Texts.pet(pet));
             return false;
         }
         boolean triggered = switch (moment.toLowerCase(Locale.ROOT)) {
@@ -253,12 +254,12 @@ public final class PetActions {
             default -> false;
         };
         if (!triggered) {
-            PetFx.tell(player, switch (moment.toLowerCase(Locale.ROOT)) {
-                case "mischief", "naughty" -> "No small plant is nearby, or the world has mobGriefing disabled. Place grass, a fern, or a flower beside the pet and try again.";
-                case "bark", "anger" -> "The pet could not find anything nearby to react to.";
-                case "dig", "gift" -> "This pet cannot dig right now. Check that digging is enabled and that it is not carrying a toy.";
-                case "belly" -> "Belly rub must be enabled and needs a healthy pet on land with lie_back, belly_up, and get_up clips. Finish other actions first.";
-                default -> "Choose affection, bark, mischief, dig, or belly.";
+            Texts.staff(player, switch (moment.toLowerCase(Locale.ROOT)) {
+                case "mischief", "naughty" -> "staff.test.mischief";
+                case "bark", "anger" -> "staff.test.bark";
+                case "dig", "gift" -> "staff.test.dig";
+                case "belly" -> "staff.test.belly";
+                default -> "staff.test.other";
             });
         }
         return triggered;
@@ -269,7 +270,7 @@ public final class PetActions {
         if (pet == null || pet.stored()) {
             return false;
         }
-        if (pet.ownershipHeld() || pet.ownerCharacterId() == null) { PetFx.bar(player, "This pet is waiting for reviewed ownership or recovery"); return true; }
+        if (pet.ownershipHeld() || pet.ownerCharacterId() == null) { PetFx.notice(player, MessageType.WARNING, "pet.held"); return true; }
         PetTypeDef type = runtime.config().type(pet.typeId());
         if (type == null) {
             return false;
@@ -288,7 +289,7 @@ public final class PetActions {
                 }
                 if (pet.need(Need.HUNGER) >= 60.0) {
                     if (TrainingMath.attentionBlocked(pet.need(Need.HUNGER), pet.need(Need.ENERGY), sick(pet))) {
-                        PetFx.bar(player, pet.name() + " can't train right now: " + training.focusReason(pet));
+                        PetFx.notice(player, "notice.cannot-train-" + training.focusReason(pet), Texts.pet(pet));
                         return true;
                     }
                     training.beginTraining(player, pet, entity);
@@ -301,10 +302,9 @@ public final class PetActions {
                     return true;
                 }
                 if (owner && favorite) {
-                    PetFx.bar(player, pet.name() + " was too hungry to train, so " + PetTexts.he(pet.sex())
-                            + " ate the treat. Keep feeding " + PetTexts.him(pet.sex()) + " before training");
+                    PetFx.notice(player, "notice.ate-treat", Texts.pet(pet));
                 } else {
-                    PetFx.bar(player, pet.name() + " eats happily");
+                    PetFx.notice(player, "notice.eats", Texts.pet(pet));
                 }
                 return true;
             }
@@ -320,7 +320,7 @@ public final class PetActions {
                 return true;
             }
             if (type.acceptsToy(item)) {
-                PetFx.bar(player, "Throw it into the air for nearby pets to chase");
+                PetFx.notice(player, "notice.toy-hint");
                 return true;
             }
             return false;
@@ -346,29 +346,29 @@ public final class PetActions {
         }
         PetFx.look(entity, player);
         if (!ownerNearby(pet)) {
-            PetFx.bar(player, PetTexts.missesOwner(pet.name(), pet.sex()));
+            PetFx.notice(player, "notice.misses-owner", Texts.pet(pet));
             runtime.voice().sad(entity);
             return;
         }
         if (pet.illness() != Illness.NONE) {
-            String medicine = type.medicines().isEmpty() ? "medicine" : String.join(" or ", type.medicines().stream().map(ItemRef::name).toList());
+            String medicine = type.medicines().isEmpty() ? Texts.word("word.medicine") : String.join(Texts.word("word.or"), type.medicines().stream().map(ItemRef::name).toList());
             cheer(pet, now, runtime.config().care().playMoodGain());
-            PetFx.bar(player, PetTexts.illnessCheck(pet.name(), pet.sex(), pet.illness(), medicine)
-                    + ". A little attention still cheers " + PetTexts.him(pet.sex()) + " up");
+            PetFx.notice(player, "notice.check." + PetTexts.id(pet.illness()), Texts.pet(pet, "medicine", medicine));
             runtime.voice().sad(entity);
             PetFx.hearts(entity, 1);
             return;
         }
         Need need = DominantNeed.select(pet);
         if (need != null) {
-            PetFx.bar(player, PetTexts.needCheck(pet.name(), pet.sex(), need, NeedBand.of(pet.need(need)) == NeedBand.CRITICAL));
+            boolean critical = NeedBand.of(pet.need(need)) == NeedBand.CRITICAL;
+            PetFx.notice(player, "notice.check." + PetTexts.id(need) + (critical ? "-critical" : ""), Texts.pet(pet));
             runtime.voice().sad(entity);
             return;
         }
         comfort(pet, now);
         cheer(pet, now, PET_MOOD_GAIN);
         if (runtime.sessions().resting(pet.id(), now)) {
-            PetFx.bar(player, PetTexts.restingCheck(pet.name(), pet.sex()));
+            PetFx.notice(player, "notice.worn-out", Texts.pet(pet));
             runtime.voice().happy(entity, false);
             PetFx.hearts(entity, 1);
             return;
@@ -380,7 +380,7 @@ public final class PetActions {
             roaming.cancel(pet);
             return;
         }
-        PetFx.bar(player, PetTexts.petted(pet.name(), pet.sex(), pet.typeId(), devoted));
+        PetFx.notice(player, PetTexts.petted(pet.typeId(), devoted), Texts.pet(pet));
         if (!runtime.behaves(pet, net.tfminecraft.companionpets.config.PetBehavior.AFFECTION)) return;
         boolean animatedPet = runtime.visual().play(entity, type, "PET");
         runtime.voice().happy(entity, runtime.random().nextInt(3) == 0);
@@ -401,7 +401,7 @@ public final class PetActions {
             UUID owner = runtime.store().kennelOwner(PetStore.kennelKey(
                     clicked.getWorld().getName(), clicked.getX(), clicked.getY(), clicked.getZ()));
             if (owner != null && !runtime.ownsKennel(PetStore.kennelKey(clicked.getWorld().getName(), clicked.getX(), clicked.getY(), clicked.getZ()), player)) {
-                PetFx.bar(player, "This Pet House belongs to someone else");
+                PetFx.notice(player, "notice.house-not-yours");
                 return;
             }
             menus.openKennel(player, 0, clicked.getLocation());
@@ -565,12 +565,12 @@ public final class PetActions {
         int longest = matches.stream().mapToInt(p -> SpokenOrder.key(p.name()).length()).max().orElse(0);
         matches = matches.stream().filter(p -> SpokenOrder.key(p.name()).length() == longest).toList();
         if (matches.size() > 1) {
-            PetFx.tell(player, "More than one nearby pet matches that name. Look at the intended pet and say its learned word."); return true;
+            Texts.error(player, "pet.same-name"); return true;
         }
         Pet pet = matches.getFirst(); String word = SpokenOrder.addressedCommand(text, pet.name());
         TrainingSession session = runtime.sessions().training(player.getUniqueId());
         if (pet.trickFor(word) == null && (session == null || !session.petId().equals(pet.id()))) {
-            PetFx.bar(player, pet.name() + " has not learned that word"); return true;
+            PetFx.notice(player, "notice.unknown-word", Texts.pet(pet)); return true;
         }
         training.handleTrainingChat(player, word, now, pet, runtime.entity(pet));
         return true;
@@ -590,7 +590,7 @@ public final class PetActions {
                 if (coming) roaming.come(pet, player, now, previous);
                 else roaming.attend(pet, player, now);
             } else roaming.listen(pet, player, now);
-            PetFx.bar(player, pet.name() + " heard its name. You can say \"" + pet.name() + " <command>\"");
+            PetFx.notice(player, "notice.heard-name", Texts.pet(pet));
             answered = true;
         }
         return answered;
@@ -694,7 +694,7 @@ public final class PetActions {
 
     private void beginRename(Player player, Pet pet) {
         runtime.sessions().rename(player.getUniqueId(), new RenamePrompt(pet.id(), System.currentTimeMillis() + PROMPT_MILLIS));
-        PetFx.tell(player, "Type a new name for " + pet.name() + " in chat, or \"cancel\" to keep it.");
+        Texts.prompt(player, "rename.ask", Texts.pet(pet));
     }
 
     private boolean handleRenameChat(Player player, String text, long now) {
@@ -709,22 +709,22 @@ public final class PetActions {
         }
         if (Names.cancels(text)) {
             runtime.sessions().clearRename(player.getUniqueId());
-            PetFx.tell(player, pet.name() + " keeps " + PetTexts.his(pet.sex()) + " name.");
+            Texts.info(player, "rename.kept", Texts.pet(pet));
             return true;
         }
         if (prompt.name() == null) {
             String name = Names.sanitize(text);
             if (name.isBlank()) {
-                PetFx.tell(player, "That name is empty. Try another one.");
+                Texts.prompt(player, "rename.empty");
                 return true;
             }
             prompt.name(name);
             prompt.confirming(true);
-            PetFx.tell(player, "Rename " + pet.name() + " to " + name + "? Type \"yes\" to confirm or \"no\" to cancel.");
+            Texts.prompt(player, "rename.confirm", Texts.pet(pet, "name", name));
             return true;
         }
         if (!Names.confirms(text)) {
-            PetFx.tell(player, "Type \"yes\" to confirm or \"no\" to cancel.");
+            Texts.prompt(player, "rename.confirm-again");
             return true;
         }
         pet.name(prompt.name());
@@ -733,7 +733,7 @@ public final class PetActions {
             runtime.bodies().name(entity, pet.name());
         }
         runtime.sessions().clearRename(player.getUniqueId());
-        PetFx.tell(player, "From now on, your pet answers to " + pet.name() + ".");
+        Texts.success(player, "rename.done", Texts.pet(pet));
         return true;
     }
 
@@ -742,7 +742,7 @@ public final class PetActions {
         long now = System.currentTimeMillis();
         anticipation.ownerCommanded(pet, now);
         if (pet.activity() == Activity.SLEEPING && trick != Trick.LAY && trick != Trick.FOLLOW && trick != Trick.COME && trick != Trick.SIT && trick != Trick.STAY) {
-            PetFx.bar(player, pet.name() + " is resting. Tell " + PetTexts.him(pet.sex()) + " to follow");
+            PetFx.notice(player, "notice.resting", Texts.pet(pet));
             return;
         }
         if (partial && trick.kind() == Trick.Kind.CUSTOM) return;
@@ -754,9 +754,10 @@ public final class PetActions {
             boolean played = runtime.visual().playClip(entity, runtime.config().type(pet.typeId()), definition.animation(), definition.duration());
             runtime.voice().customTrick(pet, entity, definition);
             if (!played && !definition.fallbackText().isBlank())
-                training.hologram(pet, definition.fallbackText().replace("{pet}", pet.name()).replace("{owner}", player.getName()), NamedTextColor.WHITE,
+                training.hologram(pet, Texts.part("label.gesture", "gesture", definition.fallbackText()
+                                .replace("{pet}", pet.name()).replace("{owner}", player.getName())),
                         Math.round(definition.duration() * 20));
-            PetFx.bar(player, pet.name() + " performs " + definition.displayName());
+            PetFx.notice(player, "notice.performs.custom", Texts.pet(pet, "trick", definition.displayName()));
             return;
         }
         switch (trick.kind()) {
@@ -826,11 +827,11 @@ public final class PetActions {
                     pet.need(Need.ENERGY), pet.need(Need.HUNGER), pet.activity(), pet.fetch() != null,
                     false, pet.order(), pet.staying());
             if (actual != Locomotion.Mode.FOLLOW) {
-                PetFx.bar(player, pet.name() + " heard you but needs food, rest, or care before following.");
+                PetFx.notice(player, "notice.cannot-follow", Texts.pet(pet));
                 return;
             }
         }
-        PetFx.bar(player, PetTexts.reaction(pet.name(), pet.sex(), trick));
+        PetFx.notice(player, "notice.performs." + PetTexts.id(trick.kind()), Texts.pet(pet));
         PetTypeDef type = runtime.config().type(pet.typeId());
         if (entity != null && type != null) {
             if (trick == Trick.COME) {
@@ -879,7 +880,7 @@ public final class PetActions {
         runtime.store().requestSave();
         Player owner = runtime.owner(pet);
         if (owner != null && owner.isOnline()) {
-            PetFx.tell(owner, pet.name() + " has died");
+            Texts.info(owner, "pet.died", Texts.pet(pet));
         }
     }
 
@@ -890,7 +891,7 @@ public final class PetActions {
         }
         Player owner = runtime.owner(pet);
         if (owner != null && owner.isOnline()) {
-            PetFx.bar(owner, PetTexts.struck(pet.name()));
+            PetFx.notice(owner, "notice.struck", Texts.pet(pet));
         }
     }
 
@@ -900,18 +901,19 @@ public final class PetActions {
 
     private void takeOut(Player player, Pet pet, Location house) {
         if (!Quota.canBringOut(runtime.store().countOut(player.getUniqueId()), runtime.config().limits().maxOut())) {
-            PetFx.bar(player, PetTexts.refusal(pet.name(), pet.sex(), "full-out"));
+            // These refusals go to chat: the Pet House menu covers the action bar.
+            PetFx.notice(player, MessageType.ERROR, "pet.too-many-out");
             return;
         }
         PetTypeDef type = runtime.config().type(pet.typeId());
         if (type == null) {
-            PetFx.bar(player, pet.name() + " can't come out: this kind of pet is not configured on this server");
+            PetFx.notice(player, MessageType.ERROR, "pet.not-configured", Texts.pet(pet));
             return;
         }
         Entity entity = runtime.bodies().spawn(pet, type, net.tfminecraft.companionpets.body.PetPlacement.beside(player,
                 net.tfminecraft.companionpets.body.PetPlacement.normal(type.appearance().scale()), house), player);
         if (entity == null) {
-            PetFx.bar(player, "There's no room here for " + pet.name() + " to come out");
+            PetFx.notice(player, MessageType.ERROR, "pet.no-room", Texts.pet(pet));
             return;
         }
         pet.stored(false);
@@ -924,7 +926,7 @@ public final class PetActions {
     private void releasePet(Player player, Pet pet) {
         if (!runtime.owns(pet, player)) return;
         if (!runtime.store().remove(pet.id())) {
-            PetFx.tell(player, "Could not save the release. Your pet is still with you; contact an administrator.");
+            Texts.error(player, "release.not-saved");
             return;
         }
         clearInteractions(pet);
@@ -942,14 +944,14 @@ public final class PetActions {
             runtime.visual().removeBody(entity);
         }
         runtime.store().requestSave();
-        PetFx.tell(player, pet.name() + " is gone. " + PetTexts.He(pet.sex()) + " is no longer with you");
+        Texts.info(player, "release.done", Texts.pet(pet));
     }
 
     private void beginRelease(Player player, Pet pet) {
         if (!runtime.owns(pet, player)) return;
         runtime.sessions().release(player.getUniqueId(), new ReleasePrompt(pet.id(), System.currentTimeMillis() + PROMPT_MILLIS));
         player.closeInventory();
-        PetFx.tell(player, "Release " + pet.name() + " forever? Type \"yes\" to confirm, or \"no\" to cancel.");
+        Texts.prompt(player, "release.confirm", Texts.pet(pet));
     }
 
     private boolean handleReleaseChat(Player player, String text, long now) {
@@ -961,12 +963,12 @@ public final class PetActions {
         Pet pet = runtime.store().get(prompt.petId());
         if (pet == null || !runtime.owns(pet, player)) {
             runtime.sessions().clearRelease(playerId);
-            PetFx.tell(player, "That pet is no longer available to release.");
+            Texts.error(player, "release.gone-already");
             return true;
         }
         if (now > prompt.expiresAt()) {
             runtime.sessions().clearRelease(playerId);
-            PetFx.tell(player, pet.name() + " is safe. The release confirmation expired.");
+            Texts.info(player, "release.expired", Texts.pet(pet));
             return true;
         }
         if (Names.confirms(text)) {
@@ -974,37 +976,37 @@ public final class PetActions {
             releasePet(player, pet);
         } else if (Names.cancels(text)) {
             runtime.sessions().clearRelease(playerId);
-            PetFx.tell(player, pet.name() + " stays with you.");
+            Texts.info(player, "release.kept", Texts.pet(pet));
         } else {
-            PetFx.tell(player, "Type \"yes\" to release " + pet.name() + " forever, or \"no\" to cancel.");
+            Texts.prompt(player, "release.confirm-again", Texts.pet(pet));
         }
         return true;
     }
 
     public boolean spawnTestPet(Player player, String typeId, String name) {
         if (!runtime.store().canRestoreBodies()) {
-            PetFx.tell(player, "Pet persistence is unavailable; creation refused.");
+            Texts.staff(player, "staff.create.unavailable");
             return false;
         }
         PetTypeDef type = runtime.config().type(typeId);
         if (type == null) {
-            PetFx.tell(player, "Unknown pet type: " + typeId + ". Configured types: "
-                    + String.join(", ", runtime.config().types().keySet().stream().sorted().toList()));
+            Texts.staff(player, "staff.test.unknown-type", "type", typeId, "types", String.join(Texts.word("word.comma"),
+                    runtime.config().types().keySet().stream().sorted().toList()));
             return false;
         }
         if (!Quota.canAdopt(runtime.store().countPets(player.getUniqueId()), runtime.config().limits().maxPets())) {
-            PetFx.tell(player, PetTexts.refusal("", PetSex.FEMALE, "full-total"));
+            Texts.staff(player, "staff.test.too-many-pets");
             return false;
         }
         if (!Quota.canBringOut(runtime.store().countOut(player.getUniqueId()), runtime.config().limits().maxOut())) {
-            PetFx.tell(player, "You have reached the active pet limit. Send one to the Pet House first.");
+            Texts.staff(player, "staff.test.too-many-out");
             return false;
         }
         String safeName = Names.sanitize(name);
         if (safeName.isBlank()) {
             safeName = Names.sanitize(type.id());
         }
-        if (runtime.characterId(player) == null) { PetFx.tell(player, "You need an active character to create a pet."); return false; }
+        if (runtime.characterId(player) == null) { Texts.staff(player, "staff.test.no-character"); return false; }
         Pet pet = new Pet(UUID.randomUUID(), player.getUniqueId(), type.id(), safeName, PetSex.MALE);
         pet.ownership(player.getUniqueId(), runtime.characterId(player));
         net.tfminecraft.companionpets.training.DefaultTricks.apply(runtime.config(), pet);
@@ -1012,7 +1014,7 @@ public final class PetActions {
         pet.favoriteToy(FavoriteToy.reconcile(null, toyNames(type), runtime.random()).toy());
         Entity entity = runtime.bodies().spawn(pet, type, PetRuntime.beside(player), player);
         if (entity == null) {
-            PetFx.tell(player, "Could not spawn the pet of type " + type.id() + ".");
+            Texts.staff(player, "staff.test.no-body", "type", type.id());
             return false;
         }
         runtime.remember(pet, entity);
@@ -1033,12 +1035,12 @@ public final class PetActions {
             } else {
                 runtime.plugin().getLogger().severe("Could not roll back unsaved pet " + pet.id());
             }
-            PetFx.tell(player, "The pet could not be saved. Check the server log.");
+            Texts.staff(player, "staff.test.not-saved");
             return false;
         }
-        PetFx.tell(player, safeName + " (" + type.id() + ") spawned with every compatible trick learned.");
+        Texts.staff(player, "staff.test.spawned", "pet", safeName, "type", type.id());
         if (!learned.isEmpty()) {
-            PetFx.tell(player, "Look at the pet and say a trick word, or say its name and word: " + String.join(", ", learned));
+            Texts.staff(player, "staff.test.words", "words", String.join(Texts.word("word.comma"), learned));
         }
         return true;
     }
@@ -1061,10 +1063,10 @@ public final class PetActions {
     }
 
     private void placeKennel(Player player, ItemStack hand, Block clicked, BlockFace face) {
-        if (runtime.characterId(player) == null) { PetFx.bar(player, "You need an active character to place a Pet House"); return; }
+        if (runtime.characterId(player) == null) { PetFx.notice(player, "notice.no-character-house"); return; }
         Block place = clicked.getRelative(face);
         if (!place.getType().isAir() && !place.isReplaceable()) {
-            PetFx.bar(player, "There isn't enough room for a Pet House there");
+            PetFx.notice(player, "notice.house-no-room");
             return;
         }
         // Protection listeners expect the proposed block and the original snapshot,
@@ -1083,7 +1085,7 @@ public final class PetActions {
         place.getState().update(true, true);
         runtime.store().kennel(PetStore.kennelKey(place.getWorld().getName(), place.getX(), place.getY(), place.getZ()), player.getUniqueId(), runtime.characterId(player));
         runtime.store().requestSave();
-        PetFx.bar(player, "Pet House placed. Right-click it to look after your pets");
+        PetFx.notice(player, "notice.house-placed");
     }
 
     private boolean isKennel(Block block) {
@@ -1163,7 +1165,7 @@ public final class PetActions {
             Pet pet = runtime.store().get(session.petId());
             if (pet == null || !pet.knowsWord(word)) {
                 session.pendingWord(null);
-                PetFx.bar(player, "“" + word + "” wasn't linked to a trick. Say it again to choose one");
+                PetFx.notice(player, "notice.not-linked", "word", word);
             }
         }
     }

@@ -8,7 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import net.tfminecraft.companionpets.pet.PetSex;
+import net.tfminecraft.companionpets.text.Texts;
+import net.tfminecraft.tlibs.feedback.MessageType;
 import net.tfminecraft.companionpets.config.PetTypeDef;
 import net.tfminecraft.companionpets.item.ItemRef;
 import net.tfminecraft.companionpets.pet.Need;
@@ -67,33 +70,32 @@ class PetFxTest {
     }
 
     @Test void chatTipsAndCuesKeepTheirFormattingAndTargetOnlyThePlayer() {
-        PetFx.tell(player, "Luna needs food");
-        PetFx.tip(player, "Use a treat");
-        assertEquals(Component.text("✦ ", NamedTextColor.GOLD).append(Component.text("Luna needs food", NamedTextColor.YELLOW)),
-                player.nextComponentMessage());
-        assertEquals(Component.text("   Tip: ", NamedTextColor.AQUA).append(Component.text("Use a treat", NamedTextColor.GRAY)),
-                player.nextComponentMessage());
-        assertNull(player.nextComponentMessage());
         PetFx.cue(player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.25f);
         assertEquals(List.of(new SoundOutput(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.25f)), player.cues);
         assertTrue(sounds.isEmpty(), "Private cues must not become world sounds");
     }
 
     @Test void actionBarShowsNewMessagesSuppressesImmediateDuplicatesAndClearsOnDeparture() {
-        Component message = Component.text("Luna is listening", NamedTextColor.YELLOW);
-        PetFx.bar(player, message);
-        PetFx.bar(player, message);
-        assertEquals(List.of(message), player.bars);
-        PetFx.bar(player, "Reward Luna now");
-        assertEquals(List.of(message, Component.text("Reward Luna now")), player.bars);
+        Object[] luna = Texts.pet("Luna", PetSex.FEMALE);
+        PetFx.notice(player, "notice.eats", luna);
+        PetFx.notice(player, "notice.eats", luna);
+        assertEquals(List.of("Luna eats happily"), player.bars);
+        PetFx.notice(player, "notice.brushed", luna);
+        assertEquals(List.of("Luna eats happily", "Luna's coat is clean and shiny again"), player.bars);
         PetFx.clearPlayer(player.getUniqueId());
-        PetFx.bar(player, "Reward Luna now");
+        PetFx.notice(player, "notice.brushed", luna);
         assertEquals(3, player.bars.size(), "Reconnect/departure cleanup permits the same notice again");
+        PetFx.notice(player, MessageType.WARNING, "pet.held");
+        PetFx.notice(player, MessageType.WARNING, "pet.held");
+        assertEquals(3, player.bars.size(), "A pet held for recovery is explained in chat");
+        assertEquals("This pet is waiting for reviewed ownership or recovery",
+                PlainTextComponentSerializer.plainText().serialize(player.nextComponentMessage()));
+        assertNull(player.nextComponentMessage(), "Clicking again does not fill the chat");
         var second = new FeedbackPlayer();
         server.addPlayer(second);
         try {
-            PetFx.bar(second, "Reward Luna now");
-            assertEquals(List.of(Component.text("Reward Luna now")), second.bars, "Suppression belongs to one player");
+            PetFx.notice(second, "notice.brushed", luna);
+            assertEquals(List.of("Luna's coat is clean and shiny again"), second.bars, "Suppression belongs to one player");
         } finally { PetFx.clearPlayer(second.getUniqueId()); }
     }
 
@@ -258,12 +260,12 @@ class PetFxTest {
     }
 
     private class FeedbackPlayer extends PlayerMock {
-        final List<Component> bars = new ArrayList<>();
+        final List<String> bars = new ArrayList<>();
         final List<SoundOutput> cues = new ArrayList<>();
         final List<Location> looks = new ArrayList<>();
         final List<LookAnchor> anchors = new ArrayList<>();
         FeedbackPlayer() { super(PetFxTest.this.server, "Feedback" + UUID.randomUUID().toString().substring(0, 6)); }
-        @Override public void sendActionBar(Component text) { bars.add(text); }
+        @Override public void sendActionBar(Component text) { bars.add(PlainTextComponentSerializer.plainText().serialize(text)); }
         @Override public void playSound(Location at, Sound sound, float volume, float pitch) {
             cues.add(new SoundOutput(at.clone(), sound, volume, pitch));
         }

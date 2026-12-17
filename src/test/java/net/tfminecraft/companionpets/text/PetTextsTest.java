@@ -14,6 +14,7 @@ import net.tfminecraft.companionpets.runtime.PetActions;
 import net.tfminecraft.companionpets.runtime.PetRuntime;
 import net.tfminecraft.companionpets.session.Sessions;
 import net.tfminecraft.companionpets.store.PetStore;
+import net.tfminecraft.companionpets.testutil.PlainChat;
 import net.tfminecraft.companionpets.visual.IdleVisual;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -84,13 +85,13 @@ class PetTextsTest {
             var egg = new ItemStack(Material.CAT_SPAWN_EGG);
             owner.getInventory().setItemInMainHand(egg);
             actions.useWorld(owner, egg, null, null, false, true);
-            assertTrue(owner.nextMessage().contains("Will your new Maine Coon be a boy or a girl?"));
+            assertTrue(PlainChat.next(owner).contains("Will your new Maine Coon be a boy or a girl?"));
             actions.onChat(owner, "cancel");
             var wolfEgg = new ItemStack(Material.WOLF_SPAWN_EGG);
             owner.getInventory().setItemInMainHand(wolfEgg);
-            owner.nextMessage();
+            PlainChat.next(owner);
             actions.useWorld(owner, wolfEgg, null, null, false, true);
-            String told = owner.nextMessage();
+            String told = PlainChat.next(owner);
             assertTrue(told.contains("Your new Grey Wolf is a "), told);
             actions.onChat(owner, "cancel");
             var pet = net.tfminecraft.companionpets.testutil.OwnershipFixture.pet(UUID.randomUUID(), owner.getUniqueId(), "mainecoon", "Luna", PetSex.FEMALE);
@@ -132,13 +133,13 @@ class PetTextsTest {
             var egg = new ItemStack(Material.WOLF_SPAWN_EGG);
             owner.getInventory().setItemInMainHand(egg);
             actions.useWorld(owner, egg, null, null, false, true);
-            assertTrue(owner.nextMessage().contains("Will your new Pet be a boy or a girl?"));
+            assertTrue(PlainChat.next(owner).contains("Will your new Pet be a boy or a girl?"));
             assertEquals("_-_", runtime.sessions().hatch(owner.getUniqueId()).typeId());
             actions.onChat(owner, "cancel");
             assertNull(runtime.sessions().hatch(owner.getUniqueId()));
             assertEquals(Material.WOLF_SPAWN_EGG, owner.getInventory().getItemInMainHand().getType());
             assertEquals(1, owner.getInventory().getItemInMainHand().getAmount());
-            assertTrue(owner.nextMessage().contains("Hatching cancelled. Your egg is safe."));
+            assertTrue(PlainChat.next(owner).contains("Hatching cancelled. Your egg is safe."));
             var pet = net.tfminecraft.companionpets.testutil.OwnershipFixture.pet(UUID.randomUUID(), owner.getUniqueId(), "_-_", "Luna", PetSex.FEMALE);
             pet.stored(true);
             store.add(pet);
@@ -191,9 +192,9 @@ class PetTextsTest {
                 new Notice(Need.HEALTH, "Health", "Luna isn't looking well"));
         for (var notice : notices) {
             assertEquals(notice.label(), PetTexts.needName(notice.need()));
-            assertEquals(notice.text(), PetTexts.lowNeed("Luna", PetSex.FEMALE, notice.need()));
+            assertEquals(notice.text(), about("notice.low." + PetTexts.id(notice.need()), PetSex.FEMALE));
         }
-        assertEquals("Toby is worn out. Let him sit or lie down to rest", PetTexts.lowNeed("Toby", PetSex.MALE, Need.ENERGY));
+        assertEquals("Toby is worn out. Let him sit or lie down to rest", about("notice.low.energy", PetSex.MALE));
     }
 
     @Test
@@ -206,25 +207,25 @@ class PetTextsTest {
                 new Check(Need.CLEANLINESS, "Luna's coat is getting matted. A brush would help", "Luna is filthy and itchy. She badly needs a brush"),
                 new Check(Need.HEALTH, "Luna doesn't look well", "Luna doesn't look well"));
         for (var check : checks) {
-            assertEquals(check.low(), PetTexts.needCheck("Luna", PetSex.FEMALE, check.need(), false));
-            assertEquals(check.critical(), PetTexts.needCheck("Luna", PetSex.FEMALE, check.need(), true));
+            assertEquals(check.low(), about("notice.check." + PetTexts.id(check.need()), PetSex.FEMALE));
+            assertEquals(check.critical(), about("notice.check." + PetTexts.id(check.need()) + "-critical", PetSex.FEMALE));
         }
-        assertEquals("Toby yawns and can barely keep his eyes open", PetTexts.needCheck("Toby", PetSex.MALE, Need.ENERGY, false));
+        assertEquals("Toby yawns and can barely keep his eyes open", about("notice.check.energy", PetSex.MALE));
     }
 
     @Test
     void illnessStagesGiveSpecificMedicineAndCareGuidance() {
-        record Check(Illness illness, String notice, String check) { }
+        record Check(Illness illness, String noticeKey, String notice, String check) { }
         for (var check : List.of(
-                new Check(Illness.NONE, "Luna", "Luna seems fine"),
-                new Check(Illness.UNWELL, "Luna seems a little under the weather", "Luna feels warm and sluggish. Look after her needs and she'll perk up"),
-                new Check(Illness.SICK, "Luna is sick and needs medicine", "Luna whimpers weakly. She is sick and needs Honey tonic"),
-                new Check(Illness.WEAKENED, "Luna is too weak to stand", "Luna is too weak to stand. She needs Honey tonic and care right away"))) {
-            assertEquals(check.notice(), PetTexts.illness("Luna", PetSex.FEMALE, check.illness()));
-            assertEquals(check.check(), PetTexts.illnessCheck("Luna", PetSex.FEMALE, check.illness(), "Honey tonic"));
+                new Check(Illness.UNWELL, "notice.unwell", "Luna seems a little under the weather", "Luna feels warm and sluggish. Look after her needs and she'll perk up"),
+                new Check(Illness.SICK, "pet.sick", "Luna is sick and needs medicine", "Luna whimpers weakly. She is sick and needs Honey tonic"),
+                new Check(Illness.WEAKENED, "pet.weakened", "Luna is too weak to stand", "Luna is too weak to stand. She needs Honey tonic and care right away"))) {
+            assertEquals(check.notice(), about(check.noticeKey(), PetSex.FEMALE));
+            assertEquals(check.notice(), about("menu.care." + PetTexts.id(check.illness()), PetSex.FEMALE));
+            assertEquals(check.check() + ". A little attention still cheers her up", about("notice.check." + PetTexts.id(check.illness()), PetSex.FEMALE));
         }
-        assertEquals("Toby feels warm and sluggish. Look after his needs and he'll perk up",
-                PetTexts.illnessCheck("Toby", PetSex.MALE, Illness.UNWELL, "Honey tonic"));
+        assertEquals("Toby feels warm and sluggish. Look after his needs and he'll perk up. A little attention still cheers him up",
+                about("notice.check.unwell", PetSex.MALE));
     }
 
     @Test
@@ -234,26 +235,25 @@ class PetTextsTest {
                 new Reaction("WOLF", "You pet Luna. She wags her tail happily", "You pet Luna. She rolls over for belly rubs, tail wagging wildly"),
                 new Reaction("CAT", "You pet Luna. She purrs and rubs against your hand", "You pet Luna. She purrs loudly and headbutts your hand"),
                 new Reaction("FOX", "You pet Luna. She nuzzles your hand with a happy chirp", "You pet Luna. She yips with joy and nuzzles into your hand"))) {
-            assertEquals(reaction.normal(), PetTexts.petted("Luna", PetSex.FEMALE, reaction.type(), false));
-            assertEquals(reaction.devoted(), PetTexts.petted("Luna", PetSex.FEMALE, reaction.type(), true));
+            assertEquals(reaction.normal(), about(PetTexts.petted(reaction.type(), false), PetSex.FEMALE));
+            assertEquals(reaction.devoted(), about(PetTexts.petted(reaction.type(), true), PetSex.FEMALE));
         }
-        assertEquals("You pet Toby. He wags his tail happily", PetTexts.petted("Toby", PetSex.MALE, "wolf", false));
-        assertEquals("You pet Toby. He leans happily into your hand", PetTexts.petted("Toby", PetSex.MALE, "custom_model", false));
-        assertEquals("You pet Toby. He leans happily into your hand", PetTexts.petted("Toby", PetSex.MALE, null, true));
+        assertEquals("You pet Toby. He wags his tail happily", about(PetTexts.petted("wolf", false), PetSex.MALE));
+        assertEquals("You pet Toby. He leans happily into your hand", about(PetTexts.petted("custom_model", false), PetSex.MALE));
+        assertEquals("You pet Toby. He leans happily into your hand", about(PetTexts.petted(null, true), PetSex.MALE));
     }
 
     @Test
     void trainingAndCareMessagesKeepThePetNameAndCorrectPronouns() {
-        var pet = net.tfminecraft.companionpets.testutil.OwnershipFixture.pet(UUID.randomUUID(), UUID.randomUUID(), "wolf", "Lúna {owner}", PetSex.FEMALE);
-        assertEquals("Look at Lúna {owner} and say a command", PetTexts.trainingPrompt(pet));
-        assertEquals("Lúna {owner} whines and looks around for her owner", PetTexts.missesOwner(pet.name(), pet.sex()));
-        assertEquals("Lúna {owner} leans into your hand, worn out from training. Let her rest a while", PetTexts.restingCheck(pet.name(), pet.sex()));
-        assertEquals("Lúna {owner} ate too much. She feels awful", PetTexts.overfed(pet.name(), pet.sex()));
-        assertEquals("Lúna {owner} yelps and flinches", PetTexts.struck(pet.name()));
-        pet.name("Toby");
-        assertEquals("Look at Toby and say a command", PetTexts.trainingPrompt(pet));
-        assertEquals("Toby whines and looks around for his owner", PetTexts.missesOwner("Toby", PetSex.MALE));
-        assertEquals("Toby leans into your hand, worn out from training. Let him rest a while", PetTexts.restingCheck("Toby", PetSex.MALE));
+        Object[] luna = Texts.pet("Lúna {he} <red>", PetSex.FEMALE);
+        assertEquals("Look at Lúna {he} <red> and say a command", Texts.word("notice.training", luna));
+        assertEquals("Lúna {he} <red> whines and looks around for her owner", Texts.word("notice.misses-owner", luna));
+        assertEquals("Lúna {he} <red> leans into your hand, worn out from training. Let her rest a while", Texts.word("notice.worn-out", luna));
+        assertEquals("Lúna {he} <red> ate too much. She feels awful", Texts.word("notice.overfed", luna));
+        assertEquals("Lúna {he} <red> yelps and flinches", Texts.word("notice.struck", luna));
+        assertEquals("Lúna {he} <red> heard its name. You can say \"Lúna {he} <red> <command>\"", Texts.word("notice.heard-name", luna));
+        assertEquals("Toby whines and looks around for his owner", about("notice.misses-owner", PetSex.MALE));
+        assertEquals("Toby leans into your hand, worn out from training. Let him rest a while", about("notice.worn-out", PetSex.MALE));
     }
 
     @Test
@@ -272,31 +272,25 @@ class PetTextsTest {
                 new Display(Trick.valueOf("high_five"), "high five", "Performs a learned gesture", "Luna performs high five"))) {
             assertEquals(display.name(), PetTexts.trickName(display.trick()));
             assertEquals(display.description(), PetTexts.trickDescription(display.trick()));
-            assertEquals(display.reaction(), PetTexts.reaction("Luna", PetSex.FEMALE, display.trick()));
+            assertEquals(display.reaction(), Texts.word("notice.performs." + PetTexts.id(display.trick().kind()),
+                    Texts.pet("Luna", PetSex.FEMALE, "trick", display.name())));
         }
-        assertEquals("Toby comes to you, then resumes his previous posture", PetTexts.reaction("Toby", PetSex.MALE, Trick.COME));
-        assertEquals("Toby chases his own tail in a circle", PetTexts.reaction("Toby", PetSex.MALE, Trick.SPIN));
+        assertEquals("Toby comes to you, then resumes his previous posture", about("notice.performs.come", PetSex.MALE));
+        assertEquals("Toby chases his own tail in a circle", about("notice.performs.spin", PetSex.MALE));
         assertEquals("Lay", PetTexts.trickName(Trick.valueOf("sleep")));
     }
 
     @Test
-    void refusalReasonsExplainTheRemedyAndPreserveCustomFeedback() {
-        String[][] reasons = {
-                {"sick", "Luna is too ill to play. Pet her and give medicine first"},
-                {"tired", "Luna is too tired to keep going"},
-                {"sleepy", "Luna isn't sleepy right now"},
-                {"food", "Luna turns up her nose at that"},
-                {"medicine", "Luna isn't sick and doesn't need medicine"},
-                {"attention", "Luna is too distracted to listen"},
-                {"owner", "Only her owner can do that"},
-                {"full-out", "You already have as many pets out as you can look after"},
-                {"full-total", "You already have as many pets as you can care for"},
-                {"bored", "Luna has had enough training for now"}
-        };
-        for (String[] reason : reasons) assertEquals(reason[1], PetTexts.refusal("Luna", PetSex.FEMALE, reason[0]));
-        assertEquals("Toby needs a quieter place", PetTexts.refusal("Toby", PetSex.MALE, "Toby needs a quieter place"));
-        assertEquals("Only his owner can do that", PetTexts.refusal("Toby", PetSex.MALE, "owner"));
-        assertEquals("Toby turns up his nose at that", PetTexts.refusal("Toby", PetSex.MALE, "food"));
+    void aSavedToyIsNamedLikeItsItemAndARemovedOneByItsId() {
+        MockBukkit.mock();
+        try {
+            assertEquals("bone", PetTexts.toyName("BONE"));
+            assertEquals("old toy", PetTexts.toyName("OLD_TOY"));
+        } finally { MockBukkit.unmock(); }
+    }
+
+    private static String about(String key, PetSex sex) {
+        return Texts.word(key, Texts.pet(sex == PetSex.FEMALE ? "Luna" : "Toby", sex, "medicine", "Honey tonic"));
     }
 
     @Test

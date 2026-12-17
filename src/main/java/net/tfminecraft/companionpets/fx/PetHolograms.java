@@ -13,7 +13,7 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.tfminecraft.companionpets.text.Texts;
 
 public final class PetHolograms {
     private static final long FOLLOW_TICKS = 2L;
@@ -45,7 +45,7 @@ public final class PetHolograms {
         if (current != null && current.held) {
             return;
         }
-        show(pet, Component.text("Sleeping", NamedTextColor.GRAY), 0L, true);
+        show(pet, Texts.part("label.sleeping"), 0L, true);
     }
 
     public void show(Entity pet, Component text, long ticks) {
